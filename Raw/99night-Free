@@ -1,1013 +1,844 @@
+local Library = loadstring(game:HttpGet("https://pastefy.app/5rf8K5Jq/raw"))()
+
+local Window = Library:CreateWindow({
+	Name = "KnorDev - 99 Night in the forest",
+	Image = "",
+	ToggleImage = ""
+})
+
+-- Services
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
-local player = Players.LocalPlayer
+local lp = Players.LocalPlayer
 local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
 
 -- ==========================================
--- CẤU HÌNH TOÀN CỤC (GETGENV)
+-- TAB 1: MAIN
 -- ==========================================
-getgenv().killAura = false
-getgenv().killAuraRange = 100
-getgenv().killAuraDelay = 0.5
+local MainTab = Window:CreateTab("Main", "")
+
+-- Section: Kill Aura
+MainTab:CreateSection("Kill Aura")
+
+local killAuraEnabled = false
+local killAuraRange = 50
+local killAuraCount = 0
+
+local function getKillAuraTool()
+	local inv = lp:FindFirstChild("Inventory")
+	if not inv then return nil end
+	return inv:FindFirstChild("Old Axe")
+		or inv:FindFirstChild("Good Axe")
+		or inv:FindFirstChild("Strong Axe")
+		or inv:FindFirstChild("Chainsaw")
+end
+
+local function damageTarget(target, tool)
+	if not tool then return end
+	local evt = ReplicatedStorage:FindFirstChild("RemoteEvents") and ReplicatedStorage.RemoteEvents:FindFirstChild("ToolDamageObject")
+	if not evt then return end
+	local hrp = target:FindFirstChild("HumanoidRootPart")
+	pcall(function()
+		evt:InvokeServer(target, tool, tostring(killAuraCount) .. "_7367831688", hrp and hrp.CFrame or CFrame.new())
+	end)
+end
+
+local KillAuraToggle = MainTab:CreateToggle({
+	Name = "Kill Aura",
+	CurrentValue = false,
+	Callback = function(Value)
+		killAuraEnabled = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Range",
+	Range = {50, 300},
+	Increment = 5,
+	Suffix = " Studs",
+	CurrentValue = 50,
+	Callback = function(Value)
+		killAuraRange = Value
+	end
+})
+
+UserInputService.InputBegan:Connect(function(i, g)
+	if g then return end
+	if i.KeyCode == Enum.KeyCode.X then
+		killAuraEnabled = not killAuraEnabled
+		pcall(function()
+			if KillAuraToggle and KillAuraToggle.Set then
+				KillAuraToggle:Set(killAuraEnabled)
+			end
+		end)
+	end
+end)
+
+task.spawn(function()
+	local chars = workspace:FindFirstChild("Characters") or workspace
+	while true do
+		task.wait(0.05)
+		if not killAuraEnabled then continue end
+
+		chars = workspace:FindFirstChild("Characters") or chars
+		local tool = getKillAuraTool()
+		local myRoot = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+		if not tool or not myRoot then continue end
+
+		for _, v in ipairs(chars:GetChildren()) do
+			if v:IsA("Model") and v:FindFirstChild("HumanoidRootPart") and v ~= lp.Character then
+				local d = (v.HumanoidRootPart.Position - myRoot.Position).Magnitude
+				if d <= killAuraRange then
+					killAuraCount += 1
+					damageTarget(v, tool)
+				end
+			end
+		end
+	end
+end)
+
+-- Section: Auto Chop Tree
+MainTab:CreateSection("Auto Chop Tree")
+
+local autoChopEnabled = false
+local chopRange = 100
+local maxChopTrees = 5
+local espChopTreeEnabled = false
+local activeEspHighlights = {}
+
+local function clearChopEsp()
+	for tree, hl in pairs(activeEspHighlights) do
+		if hl and hl.Parent then
+			hl:Destroy()
+		end
+		activeEspHighlights[tree] = nil
+	end
+end
+
+local function updateChopEsp(treesList)
+	if not espChopTreeEnabled or not autoChopEnabled then
+		clearChopEsp()
+		return
+	end
+
+	local keepSet = {}
+	for _, tree in ipairs(treesList) do
+		keepSet[tree] = true
+		if tree and tree.Parent and not activeEspHighlights[tree] then
+			local ok, hl = pcall(function()
+				local h = Instance.new("Highlight")
+				h.Name = "KnorChopESP"
+				h.Adornee = tree
+				h.FillColor = Color3.fromRGB(255, 45, 45)
+				h.OutlineColor = Color3.fromRGB(255, 110, 110)
+				h.FillTransparency = 0.45
+				h.OutlineTransparency = 0
+				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				h.Parent = gethui and gethui() or game:GetService("CoreGui")
+				return h
+			end)
+			if ok and hl then
+				activeEspHighlights[tree] = hl
+			end
+		end
+	end
+
+	for tree, hl in pairs(activeEspHighlights) do
+		if not keepSet[tree] or not tree or not tree.Parent then
+			if hl and hl.Parent then
+				hl:Destroy()
+			end
+			activeEspHighlights[tree] = nil
+		end
+	end
+end
+
+local chopUtility = {}
+
+chopUtility.HoldingAxe = function()
+	local success, result = pcall(function()
+		local char = lp.Character
+		if not char then return nil end
+		for _, model in ipairs(char:GetChildren()) do
+			if model:IsA("Model") then
+				local tName = model:GetAttribute("ToolName")
+				if tName and tostring(tName):find("Axe") then
+					local orig = model:FindFirstChild("OriginalItem")
+					if orig then return orig.Value end
+				end
+			end
+		end
+	end)
+	return success and result or nil
+end
+
+chopUtility.CanChop = function(self, tree)
+	local success, result = pcall(function()
+		if tostring(tree):find("Big") then
+			local inv = lp:FindFirstChild("Inventory")
+			if not inv then return false end
+			for _, tool in ipairs(inv:GetChildren()) do
+				local tName = tool:GetAttribute("ToolName")
+				if tName and tostring(tName):find("Chainsaw") then
+					return true
+				end
+			end
+			return false
+		else
+			return true
+		end
+	end)
+	return success and result or false
+end
+
+chopUtility.GetTreesInRange = function(self, limit)
+	local success, result = pcall(function()
+		local candidates = {}
+		local okQuery, Trees = pcall(function()
+			return workspace:QueryDescendants('[$Resource]')
+		end)
+
+		if okQuery and Trees and typeof(Trees) == "table" and #Trees ~= 0 then
+			for _, tree in ipairs(Trees) do
+				if tree:FindFirstChild("Trunk") and self:CanChop(tree) then
+					local Trunk = tree:FindFirstChild("Trunk")
+					local distance = lp:DistanceFromCharacter(Trunk.Position)
+					if distance and distance <= chopRange then
+						table.insert(candidates, {tree = tree, dist = distance})
+					end
+				end
+			end
+		end
+
+		table.sort(candidates, function(a, b)
+			return a.dist < b.dist
+		end)
+
+		local chosen = {}
+		for i = 1, math.min(#candidates, limit) do
+			table.insert(chosen, candidates[i].tree)
+		end
+		return chosen
+	end)
+	return success and result or {}
+end
+
+chopUtility.ChopTreesBatch = function(self)
+	local targets = self:GetTreesInRange(maxChopTrees)
+	updateChopEsp(targets)
+
+	if #targets == 0 then return end
+
+	local myroot = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+	if not myroot then return end
+
+	local axe = self.HoldingAxe()
+	if not axe then return end
+
+	local rem = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	local toolDmg = rem and rem:FindFirstChild("ToolDamageObject")
+	if not toolDmg then return end
+
+	local hitRegId = tostring(os.clock())
+	pcall(function()
+		local ps = lp:FindFirstChild("PlayerScripts")
+		local cli = ps and ps:FindFirstChild("Client")
+		local eh = cli and cli:FindFirstChild("EnemyHandler")
+		if eh and eh:IsA("ModuleScript") then
+			local mod = require(eh)
+			if mod and mod.GetHitRegId then
+				hitRegId = mod.GetHitRegId()
+			end
+		end
+	end)
+
+	for _, tree in ipairs(targets) do
+		if not autoChopEnabled then break end
+		if tree and tree.Parent then
+			task.spawn(function()
+				pcall(function()
+					toolDmg:InvokeServer(
+						tree,
+						axe,
+						hitRegId,
+						myroot.CFrame,
+						true
+					)
+				end)
+			end)
+		end
+	end
+end
+
+MainTab:CreateToggle({
+	Name = "Auto Chop Tree",
+	CurrentValue = false,
+	Callback = function(Value)
+		autoChopEnabled = Value
+		if not Value then
+			clearChopEsp()
+		end
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Range",
+	Range = {100, 1000},
+	Increment = 10,
+	Suffix = " Studs",
+	CurrentValue = 100,
+	Callback = function(Value)
+		chopRange = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Trees",
+	Range = {3, 30},
+	Increment = 1,
+	Suffix = " Trees",
+	CurrentValue = 5,
+	Callback = function(Value)
+		maxChopTrees = Value
+	end
+})
+
+MainTab:CreateToggle({
+	Name = "Esp Chop Tree",
+	CurrentValue = false,
+	Callback = function(Value)
+		espChopTreeEnabled = Value
+		if not Value then
+			clearChopEsp()
+		end
+	end
+})
+
+task.spawn(function()
+	while task.wait(0.12) do
+		if autoChopEnabled then
+			chopUtility:ChopTreesBatch()
+		elseif next(activeEspHighlights) ~= nil then
+			clearChopEsp()
+		end
+	end
+end)
+
+-- Section: Auto Eat
+MainTab:CreateSection("Auto Eat")
 
 getgenv().autoEat = false
 getgenv().autoEatHungry = 120
 getgenv().autoEatRange = 30
 
-getgenv().speedEnabled = false
-getgenv().speedValue = 16
+local autoEatUtility = {
+	Workspace = workspace,
+	Players = Players,
+	ReplicatedStorage = ReplicatedStorage,
+	RunService = RunService,
+	LocalPlayer = lp
+}
 
-getgenv().doubleJumpEnabled = false
-getgenv().antiVoidEnabled = false
-getgenv().flingAllEnabled = false
-
-local currentammount = 0
-local weaponKeywords = {"axe", "spear", "scythe", "morningstar"}
-
-local function getRoot()
-    local char = player.Character
-    return char and char:FindFirstChild("HumanoidRootPart")
+function autoEatUtility:GetFoods()
+	local ok, result = pcall(function()
+		local foods = {}
+		local itemsFolder = self.Items or self.Workspace:FindFirstChild("Items")
+		if itemsFolder then
+			for _, item in ipairs(itemsFolder:GetChildren()) do
+				if item and item:GetAttribute("RestoreHunger") then
+					table.insert(foods, item)
+				end
+			end
+		end
+		return foods
+	end)
+	return (ok and result) and result or {}
 end
 
-local function getHumanoid()
-    local char = player.Character
-    return char and char:FindFirstChildOfClass("Humanoid")
+function autoEatUtility:GetClosetFood()
+	local ok, result = pcall(function()
+		local closestFood = nil
+		local closestDist = math.huge
+
+		local maxRange = tonumber(getgenv().autoEatRange) or 30
+		local hungryThreshold = tonumber(getgenv().autoEatHungry) or 120
+
+		self.hunger = self.LocalPlayer:GetAttribute("Hunger")
+		if self.hunger and self.hunger > hungryThreshold then
+			return nil
+		end
+
+		for _, food in ipairs(self:GetFoods()) do
+			local part = food:FindFirstChild("Handle") or food:FindFirstChildWhichIsA("BasePart")
+			if not part then
+				continue
+			end
+
+			self.refuel = food:GetAttribute("RestoreHunger")
+			if self.hunger and self.refuel then
+				if (self.hunger + self.refuel) > 200 then
+					continue
+				end
+			end
+
+			local dist = self.LocalPlayer:DistanceFromCharacter(part.Position)
+			if dist and dist < closestDist and dist <= maxRange then
+				closestDist = dist
+				closestFood = food
+			end
+		end
+
+		return closestFood
+	end)
+	return (ok and result) and result or nil
 end
 
-local function getTargetPart(target)
-    if not target then return nil end
-    if target:IsA("BasePart") then return target end
-    return target:FindFirstChild("HumanoidRootPart")
-        or target:FindFirstChild("Torso")
-        or target:FindFirstChild("UpperTorso")
-        or target:FindFirstChildWhichIsA("BasePart")
+function autoEatUtility:Eat(food)
+	if not food then return end
+	pcall(function()
+		local consumeRemote = self.RequestConsumeItem or self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
+		if consumeRemote then
+			task.spawn(function()
+				consumeRemote:InvokeServer(food)
+			end)
+		end
+	end)
 end
+
+function autoEatUtility:init()
+	if self.conn then
+		self.conn:Disconnect()
+		self.conn = nil
+	end
+
+	self.LocalPlayer = self.LocalPlayer or self.Players.LocalPlayer
+	if not self.LocalPlayer then
+		return warn("[AutoEat] Failed to get LocalPlayer")
+	end
+
+	self.RequestConsumeItem = self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
+	self.Items = self.Workspace:FindFirstChild("Items")
+
+	self.lastTick = tick()
+	self.conn = self.RunService.Heartbeat:Connect(function()
+		if not getgenv().autoEat then return end
+		if tick() - self.lastTick >= 0.1 then
+			self.lastTick = tick()
+			self.RequestConsumeItem = self.RequestConsumeItem or self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
+			self.Items = self.Items or self.Workspace:FindFirstChild("Items")
+			local food = self:GetClosetFood()
+			if food then
+				self:Eat(food)
+			end
+		end
+	end)
+end
+
+MainTab:CreateToggle({
+	Name = "Auto Eat",
+	CurrentValue = false,
+	Callback = function(Value)
+		getgenv().autoEat = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Hungry",
+	Range = {10, 200},
+	Increment = 5,
+	Suffix = " Hunger",
+	CurrentValue = 120,
+	Callback = function(Value)
+		getgenv().autoEatHungry = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Range",
+	Range = {5, 50},
+	Increment = 1,
+	Suffix = " Studs",
+	CurrentValue = 30,
+	Callback = function(Value)
+		getgenv().autoEatRange = Value
+	end
+})
+
+autoEatUtility:init()
 
 -- ==========================================
--- 1. LOGIC KILL AURA
+-- TAB 2: CHARACTER
 -- ==========================================
-local function isAuraWeapon(item)
-    if not item or not item.Name then return false end
-    local lowerName = string.lower(tostring(item.Name))
-    for _, key in ipairs(weaponKeywords) do
-        if string.find(lowerName, string.lower(key), 1, true) then
-            return true
-        end
-    end
-    return false
+local CharTab = Window:CreateTab("Character", "")
+
+local speedEnabled = false
+CharTab:CreateToggle({
+	Name = "Speed",
+	CurrentValue = false,
+	Callback = function(Value)
+		speedEnabled = Value
+		if not Value and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid") then
+			lp.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = 16
+		end
+	end
+})
+
+RunService.Heartbeat:Connect(function()
+	if speedEnabled and lp.Character then
+		local hum = lp.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.WalkSpeed ~= 32 then
+			hum.WalkSpeed = 32
+		end
+	end
+end)
+
+local doubleJumpEnabled = false
+local jumpCount = 0
+
+CharTab:CreateToggle({
+	Name = "Double Jump",
+	CurrentValue = false,
+	Callback = function(Value)
+		doubleJumpEnabled = Value
+	end
+})
+
+local function setupDoubleJump(char)
+	local hum = char:WaitForChild("Humanoid")
+	jumpCount = 0
+	hum.StateChanged:Connect(function(_, newState)
+		if newState == Enum.HumanoidStateType.Landed then
+			jumpCount = 0
+		elseif newState == Enum.HumanoidStateType.Jumping then
+			jumpCount += 1
+		end
+	end)
 end
 
-local function scanContainerForWeapon(container)
-    if not container then return nil end
-    for _, obj in ipairs(container:GetDescendants()) do
-        if (obj:IsA("Tool") or obj:IsA("BasePart") or obj:IsA("Model")) and isAuraWeapon(obj) then
-            return obj
-        end
-    end
-    for _, obj in ipairs(container:GetChildren()) do
-        if isAuraWeapon(obj) then
-            return obj
-        end
-    end
-    return nil
+if lp.Character then
+	setupDoubleJump(lp.Character)
+end
+lp.CharacterAdded:Connect(setupDoubleJump)
+
+UserInputService.JumpRequest:Connect(function()
+	if not doubleJumpEnabled then return end
+	local char = lp.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum and hum:GetState() == Enum.HumanoidStateType.Freefall and jumpCount < 2 then
+		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end)
+
+local godModeEnabled = false
+local function triggerGodMode()
+	local dmgEvent = ReplicatedStorage:FindFirstChild("RemoteEvents") and ReplicatedStorage.RemoteEvents:FindFirstChild("DamagePlayer")
+	if dmgEvent then
+		dmgEvent:FireServer(-math.huge)
+	else
+		warn("load in first m8")
+	end
 end
 
-local function getWeapon()
-    return scanContainerForWeapon(player.Character)
-        or scanContainerForWeapon(player:FindFirstChild("Inventory"))
-        or scanContainerForWeapon(player:FindFirstChild("Backpack"))
-end
+CharTab:CreateToggle({
+	Name = "God Mode (fixed)",
+	CurrentValue = false,
+	Callback = function(Value)
+		godModeEnabled = Value
+		if Value then
+			triggerGodMode()
+		end
+	end
+})
 
-local function DamageTarget(target)
-    local tool = getWeapon()
-    local events = ReplicatedStorage:FindFirstChild("RemoteEvents")
-    local Event = events and events:FindFirstChild("ToolDamageObject")
-    if not tool or not Event then return end
-
-    currentammount += 1
-    pcall(function()
-        Event:InvokeServer(
-            target,
-            tool,
-            tostring(currentammount) .. "_7367831688",
-            CFrame.new(-2.962610244751, 4.5547881126404, -75.950843811035, 0.89621275663376, -1.3894891459643e-08, 0.44362446665764, -7.994568895775e-10, 1, 3.293635941759e-08, -0.44362446665764, -2.9872644802253e-08, 0.89621275663376)
-        )
-    end)
-end
-
-task.spawn(function()
-    while true do
-        local delayTime = tonumber(getgenv().killAuraDelay) or 0.5
-        task.wait(math.clamp(delayTime, 0.5, 2))
-        if getgenv().killAura then
-            local root = getRoot()
-            local characters = workspace:FindFirstChild("Characters")
-            if root and characters then
-                local range = tonumber(getgenv().killAuraRange) or 100
-                for _, v in ipairs(characters:GetChildren()) do
-                    if not getgenv().killAura then break end
-                    if v ~= player.Character then
-                        local tPart = getTargetPart(v)
-                        if tPart and (tPart.Position - root.Position).Magnitude <= range then
-                            task.spawn(function()
-                                DamageTarget(v)
-                            end)
-                        end
-                    end
-                end
-            end
-        end
-    end
+lp.CharacterAdded:Connect(function()
+	if godModeEnabled then
+		task.wait(1)
+		triggerGodMode()
+	end
 end)
 
 -- ==========================================
--- 2. LOGIC BRING STUFF (START / STOP + SPEED)
+-- TAB 3: BRING STUFF
 -- ==========================================
+local BringTab = Window:CreateTab("Bring Stuff", "")
+
 local Categories = {
-    Fuel = {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
-    Log = {"Log"},
-    Ammo = {"Revolver Ammo","Rifle Ammo","Shotgun Ammo"},
-    Scrap = {"Bolt","Sheet Metal","UFO Junk","UFO Component","Broken Fan","Old Radio","Gears","Broken Microwave","Tyre","Metal Chair","Old Car Engine","Washing Machine","Cultist Experiment","Cultist Prototype","UFO Scrap"},
-    Food = {"Carrot","Corn","Pumpkin","Berry","Apple","Morsel","Cooked Morsel","Steak","Cooked Steak","Ribs","Cooked Ribs","Cake","Chili","Stew","Hearty Stew","Meat Sandwich","Seafood Chowder","Steak Dinner","Pumpkin Soup","BBQ Ribs","Carrot Cake","Jar o' Jelly","Candy Apple","Candy Corn","Pumpkin Pie","Cotton Candy","Turkey Leg","Cooked Turkey Leg","Stuffing","Sweet Potato","Turkey Legs","Berry Juice","Casserole","Corn on the Cob","Stuffing Bowl","Roast Turkey","Stuffed Peppers","Sweet Potato Pie","Spicy Swordfish","Hearty Thanksgiving Meal"},
-    WeaponsMelee = {"Spear","Morningstar","Katana","Laser Sword","Ice Sword","Trident","Poison Spear","Infernal Sword","Cultist King Mace","Obsidiron Hammer","Scythe","Vampire Scythe"},
-    WeaponsRanged = {"Revolver","Rifle","Tactical Shotgun","Snowball","Frozen Shuriken","Kunai","Ray Gun","Laser Cannon","Flamethrower","Blowpipe","Admin Gun","Friendly Gun","Crossbow","Wildfire","Infernal Crossbow","Witch Potion","Bouncing Blade","Air Rifle"},
-    Materials = {"Wood","Scrap","Cultist Gem","Forest Gem","Forest Gem Fragment","Mossy Coin","Flower","Sapling","Sacrifice Totem","Meteor Shard","Gold Shard","Raw Obsidiron Ore","Raw Obsidiron Ore (Shard)","Scalding Obsidiron Ingot","Obsidiron Ingot","Obsidiron Crystals"},
-    Healing = {"Bandage","Medkit","Cake","Hearty Stew","BBQ Ribs","Carrot Cake","Jar o' Jelly"},
-    Tools = {"Hammer","Paint Brush"}
+	Fuel = {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
+	Log = {"Log"},
+	Ammo = {"Revolver Ammo","Rifle Ammo","Shotgun Ammo"},
+	Scrap = {"Bolt","Sheet Metal","UFO Junk","UFO Component","Broken Fan","Old Radio","Gears","Broken Microwave","Tyre","Metal Chair","Old Car Engine","Washing Machine","Cultist Experiment","Cultist Prototype","UFO Scrap"},
+	Food = {"Carrot","Corn","Pumpkin","Berry","Apple","Morsel","Cooked Morsel","Steak","Cooked Steak","Ribs","Cooked Ribs","Cake","Chili","Stew","Hearty Stew","Meat Sandwich","Seafood Chowder","Steak Dinner","Pumpkin Soup","BBQ Ribs","Carrot Cake","Jar o' Jelly","Candy Apple","Candy Corn","Pumpkin Pie","Cotton Candy","Turkey Leg","Cooked Turkey Leg","Stuffing","Sweet Potato","Turkey Legs","Berry Juice","Casserole","Corn on the Cob","Stuffing Bowl","Roast Turkey","Stuffed Peppers","Sweet Potato Pie","Spicy Swordfish","Hearty Thanksgiving Meal"},
+	WeaponsMelee = {"Spear","Morningstar","Katana","Laser Sword","Ice Sword","Trident","Poison Spear","Infernal Sword","Cultist King Mace","Obsidiron Hammer","Scythe","Vampire Scythe"},
+	WeaponsRanged = {"Revolver","Rifle","Tactical Shotgun","Snowball","Frozen Shuriken","Kunai","Ray Gun","Laser Cannon","Flamethrower","Blowpipe","Admin Gun","Friendly Gun","Crossbow","Wildfire","Infernal Crossbow","Witch Potion","Bouncing Blade","Air Rifle"},
+	Materials = {"Wood","Scrap","Cultist Gem","Forest Gem","Forest Gem Fragment","Mossy Coin","Flower","Sapling","Sacrifice Totem","Meteor Shard","Gold Shard","Raw Obsidiron Ore","Raw Obsidiron Ore (Shard)","Scalding Obsidiron Ingot","Obsidiron Ingot","Obsidiron Crystals"},
+	Healing = {"Bandage","Medkit","Cake","Hearty Stew","BBQ Ribs","Carrot Cake","Jar o' Jelly"},
+	Tools = {"Hammer","Paint Brush"}
 }
 
 local AllowedCategories = {
-    "Fuel", "Log", "Ammo", "Scrap", "Food", "WeaponsMelee", "WeaponsRanged", "Materials", "Healing", "Tools"
+	"Fuel", "Log", "Ammo", "Scrap", "Food", "WeaponsMelee", "WeaponsRanged", "Materials", "Healing", "Tools"
 }
 
 local SpeedRates = {
-    Slow = 8,
-    Medium = 15,
-    Fast = 30
+	Slow = 8,
+	Medium = 15,
+	Fast = 30
 }
 
-local selectedCategory = AllowedCategories[1]
-local selectedSpeed = "Medium"
-local isBringing = false
-local bringLoopTask = nil
-
-local function findAllByName(parent, name, out)
-    out = out or {}
-    if not parent then return out end
-    for _, obj in ipairs(parent:GetChildren()) do
-        if obj.Name == name and (obj:IsA("BasePart") or obj:IsA("Model")) then
-            table.insert(out, obj)
-        end
-        if #obj:GetChildren() > 0 then
-            findAllByName(obj, name, out)
-        end
-    end
-    return out
+local function getItemPosition(item)
+	if not item or not item.Parent then return nil end
+	if item:IsA("Model") then
+		local part = item.PrimaryPart or item:FindFirstChildWhichIsA("BasePart")
+		if part then return part.Position end
+		local ok, pivot = pcall(function() return item:GetPivot() end)
+		return ok and pivot and pivot.Position or nil
+	elseif item:IsA("BasePart") then
+		return item.Position
+	end
+	local part = item:FindFirstChildWhichIsA("BasePart")
+	return part and part.Position or nil
 end
 
-local function bringSingleItem(item, root, currentRemotes)
-    if not item or not item.Parent or not root or not currentRemotes then return end
-    pcall(function()
-        currentRemotes.RequestStartDraggingItem:FireServer(item)
-        if item:IsA("Model") then
-            item:PivotTo(root.CFrame * CFrame.new(0, 0, -5))
-        elseif item:IsA("BasePart") then
-            item.CFrame = root.CFrame * CFrame.new(0, 0, -5)
-        end
-        currentRemotes.StopDraggingItem:FireServer(item)
-    end)
+local function collectMatchingItems(itemsFolder, nameSet)
+	local out = {}
+	if not itemsFolder then return out end
+	for _, obj in ipairs(itemsFolder:GetChildren()) do
+		if nameSet[obj.Name] and (obj:IsA("BasePart") or obj:IsA("Model")) then
+			table.insert(out, obj)
+		elseif #obj:GetChildren() > 0 then
+			for _, child in ipairs(obj:GetChildren()) do
+				if nameSet[child.Name] and (child:IsA("BasePart") or child:IsA("Model")) then
+					table.insert(out, child)
+				end
+			end
+		end
+	end
+	return out
 end
 
-local function startBringCategory()
-    if isBringing then return end
-    isBringing = true
-    bringLoopTask = task.spawn(function()
-        while isBringing do
-            local root = getRoot()
-            local itemsFolder = workspace:FindFirstChild("Items")
-            local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
-            local list = Categories[selectedCategory]
-            local rate = SpeedRates[selectedSpeed] or 15
-            local interval = 1 / rate
-
-            if root and itemsFolder and currentRemotes and list then
-                for _, name in ipairs(list) do
-                    if not isBringing then break end
-                    local found = findAllByName(itemsFolder, name)
-                    for _, item in ipairs(found) do
-                        if not isBringing then break end
-                        root = getRoot()
-                        if not root then break end
-                        bringSingleItem(item, root, currentRemotes)
-                        task.wait(interval)
-                    end
-                end
-            end
-            task.wait(0.2)
-        end
-    end)
+local function makeNameSet(list)
+	local set = {}
+	for _, v in ipairs(list) do
+		set[v] = true
+	end
+	return set
 end
 
-local function stopBringCategory()
-    isBringing = false
-    if bringLoopTask then
-        task.cancel(bringLoopTask)
-        bringLoopTask = nil
-    end
+-- Section: CampFire
+BringTab:CreateSection("CampFire")
+
+local autoUpgradeCampfire = false
+local CampfireFuelSet = makeNameSet({"Biofuel", "Coal", "Purple Fur Tuft", "Fuel Canister", "Oil Barrel"})
+
+local function getTargetCFrame(targetObj, offsetY)
+	if targetObj:IsA("Model") then
+		return targetObj:GetPivot() * CFrame.new(0, offsetY, 0)
+	elseif targetObj:IsA("BasePart") then
+		return targetObj.CFrame * CFrame.new(0, offsetY, 0)
+	end
+	local part = targetObj:FindFirstChildWhichIsA("BasePart")
+	return part and (part.CFrame * CFrame.new(0, offsetY, 0)) or nil
 end
 
--- ==========================================
--- 3. LOGIC AUTO EAT (TÍCH HỢP UTILITY)
--- ==========================================
-local eatUtility = {
-    Workspace = workspace,
-    Players = Players,
-    ReplicatedStorage = ReplicatedStorage,
-    RunService = RunService,
-    LocalPlayer = player
-}
-
-function eatUtility:GetFoods()
-    local s, r = pcall(function()
-        local list = {}
-        local items = self.Items or self.Workspace:FindFirstChild("Items")
-        if items then
-            for _, item in ipairs(items:GetChildren()) do
-                if item and item:GetAttribute("RestoreHunger") then
-                    table.insert(list, item)
-                end
-            end
-        end
-        return list
-    end)
-    return (s and r) and r or {}
-end
-
-function eatUtility:GetClosetFood()
-    local s, r = pcall(function()
-        local c = nil
-        local cd = math.huge
-        local maxRange = tonumber(getgenv().autoEatRange) or 30
-        local hungryThreshold = tonumber(getgenv().autoEatHungry) or 120
-
-        self.hunger = self.LocalPlayer:GetAttribute("Hunger")
-        if self.hunger and self.hunger > hungryThreshold then
-            return nil
-        end
-
-        for _, food in ipairs(self:GetFoods()) do
-            local h = food:FindFirstChild("Handle") or food:FindFirstChildWhichIsA("BasePart")
-            if not h then
-                continue
-            end
-
-            self.refuel = food:GetAttribute("RestoreHunger")
-            if self.hunger and self.refuel then
-                if (self.hunger + self.refuel) > 200 then
-                    continue
-                end
-            end
-
-            local dist = self.LocalPlayer:DistanceFromCharacter(h.Position)
-            if dist and dist < cd and dist <= maxRange then
-                cd = dist
-                c = food
-            end
-        end
-
-        return c
-    end)
-    return (s and r) and r or nil
-end
-
-function eatUtility:Eat(food)
-    pcall(function()
-        local consumeRemote = self.RequestConsumeItem or self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
-        if consumeRemote then
-            task.spawn(function()
-                consumeRemote:InvokeServer(food)
-            end)
-        end
-    end)
-end
-
-function eatUtility:init()
-    self.RequestConsumeItem = self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
-    self.Items = self.Workspace:FindFirstChild("Items")
-    self.l = tick()
-
-    self.conn = self.RunService.Heartbeat:Connect(function()
-        if not getgenv().autoEat then return end
-        if tick() - self.l >= 0.1 then
-            self.l = tick()
-            self.food = self:GetClosetFood()
-            if self.food then
-                self:Eat(self.food)
-            end
-        end
-    end)
-end
-
-eatUtility:init()
-
--- ==========================================
--- 4. LOGIC CHARACTER (SPEED, DOUBLE JUMP, ANTI VOID, FLING ALL)
--- ==========================================
--- Speed liên tục
-RunService.Heartbeat:Connect(function()
-    if getgenv().speedEnabled then
-        local hum = getHumanoid()
-        local targetSpeed = tonumber(getgenv().speedValue) or 16
-        if hum and hum.WalkSpeed ~= targetSpeed then
-            hum.WalkSpeed = targetSpeed
-        end
-    end
-end)
-
--- Double Jump trên không trung 2 lần
-local jumpCount = 0
-local canDoubleJump = false
-
-local function hookCharacterJump(char)
-    jumpCount = 0
-    canDoubleJump = false
-    local hum = char:WaitForChild("Humanoid", 5)
-    if not hum then return end
-
-    hum.StateChanged:Connect(function(_, newState)
-        if newState == Enum.HumanoidStateType.Landed then
-            jumpCount = 0
-            canDoubleJump = false
-        elseif newState == Enum.HumanoidStateType.Jumping then
-            jumpCount += 1
-            if jumpCount == 1 then
-                task.delay(0.12, function()
-                    if getgenv().doubleJumpEnabled and hum and hum:GetState() ~= Enum.HumanoidStateType.Landed then
-                        canDoubleJump = true
-                    end
-                end)
-            end
-        end
-    end)
-end
-
-if player.Character then
-    hookCharacterJump(player.Character)
-end
-player.CharacterAdded:Connect(hookCharacterJump)
-
-UserInputService.JumpRequest:Connect(function()
-    if not getgenv().doubleJumpEnabled then return end
-    local hum = getHumanoid()
-    local root = getRoot()
-    if hum and root and canDoubleJump and jumpCount == 1 then
-        canDoubleJump = false
-        jumpCount = 2
-        hum:ChangeState(Enum.HumanoidStateType.Jumping)
-        root.AssemblyLinearVelocity = Vector3.new(
-            root.AssemblyLinearVelocity.X,
-            math.max(hum.JumpPower > 0 and hum.JumpPower or 50, 50),
-            root.AssemblyLinearVelocity.Z
-        )
-    end
-end)
-
--- Anti Void: Part 10000 studs tàng hình 0.7 tránh sát thương void
-local antiVoidPart = nil
-
-local function setAntiVoid(enabled)
-    if enabled then
-        if not antiVoidPart or not antiVoidPart.Parent then
-            local part = Instance.new("Part")
-            part.Name = "Free99AntiVoidPart"
-            part.Size = Vector3.new(10000, 10, 10000)
-            part.Position = Vector3.new(0, -120, 0)
-            part.Anchored = true
-            part.CanCollide = true
-            part.Transparency = 0.7
-            part.Material = Enum.Material.SmoothPlastic
-            part.Color = Color3.fromRGB(46, 204, 113)
-            part.Parent = workspace
-            antiVoidPart = part
-        end
-    else
-        if antiVoidPart then
-            antiVoidPart:Destroy()
-            antiVoidPart = nil
-        end
-    end
-end
-
--- Fling All: Chỉ fling NPC có máu (Humanoid với Health > 0), không phải Player, không bay tới chạm
-local function isPlayerCharacter(model)
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr.Character == model then
-            return true
-        end
-    end
-    return false
-end
+BringTab:CreateToggle({
+	Name = "Auto Upgrade",
+	CurrentValue = false,
+	Callback = function(Value)
+		autoUpgradeCampfire = Value
+	end
+})
 
 task.spawn(function()
-    while true do
-        task.wait(0.15)
-        if getgenv().flingAllEnabled then
-            local myRoot = getRoot()
-            for _, obj in ipairs(workspace:GetDescendants()) do
-                if not getgenv().flingAllEnabled then break end
-                if obj:IsA("Humanoid") and obj.Health > 0 then
-                    local model = obj.Parent
-                    if model and model:IsA("Model") and model ~= player.Character and not isPlayerCharacter(model) then
-                        local targetRoot = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Torso") or model:FindFirstChild("UpperTorso")
-                        if targetRoot and targetRoot:IsA("BasePart") then
-                            pcall(function()
-                                if targetRoot.Anchored then
-                                    targetRoot.Anchored = false
-                                end
-                                if targetRoot.AssemblyLinearVelocity.Magnitude < 120 then
-                                    local dir = (myRoot and (targetRoot.Position - myRoot.Position).Unit) or Vector3.new(1, 0.5, 0)
-                                    targetRoot.AssemblyLinearVelocity = Vector3.new(dir.X * 260, 220, dir.Z * 260)
-                                    targetRoot.AssemblyAngularVelocity = Vector3.new(450, 450, 450)
-                                end
-                            end)
-                        end
-                    end
-                end
-            end
-        end
-    end
+	while task.wait(0.35) do
+		if not autoUpgradeCampfire then continue end
+
+		local itemsFolder = workspace:FindFirstChild("Items")
+		local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+		local map = workspace:FindFirstChild("Map")
+		local campground = map and map:FindFirstChild("Campground")
+		local mainFire = campground and campground:FindFirstChild("MainFire")
+
+		if itemsFolder and currentRemotes and mainFire then
+			local targetCF = getTargetCFrame(mainFire, 10)
+			if targetCF then
+				local found = collectMatchingItems(itemsFolder, CampfireFuelSet)
+				for _, item in ipairs(found) do
+					if not autoUpgradeCampfire then break end
+					local pos = getItemPosition(item)
+					if pos and (pos - targetCF.Position).Magnitude > 12 then
+						pcall(function()
+							currentRemotes.RequestStartDraggingItem:FireServer(item)
+							if item:IsA("Model") then
+								item:PivotTo(targetCF)
+							elseif item:IsA("BasePart") then
+								item.CFrame = targetCF
+							end
+							currentRemotes.StopDraggingItem:FireServer(item)
+						end)
+						task.wait(0.08)
+					end
+				end
+			end
+		end
+	end
 end)
 
--- ==========================================
--- KHỞI TẠO GIAO DIỆN 230x250 (4 TABS)
--- ==========================================
-local guiParent = (gethui and gethui()) or game:GetService("CoreGui")
-if guiParent:FindFirstChild("Free99NightGui") then
-    guiParent:FindFirstChild("Free99NightGui"):Destroy()
+-- Section: Scrap
+BringTab:CreateSection("Scrap")
+BringTab:CreateParagraph({
+	Title = "Info",
+	Content = "There's nothing here yet."
+})
+
+-- Section: Bring Stuff
+BringTab:CreateSection("Bring Stuff")
+
+local bringUtility = {
+	SelectedCategory = AllowedCategories[1],
+	SelectedSpeed = "Medium",
+	IsBringing = false,
+	LoopTask = nil,
+	BroughtItems = setmetatable({}, {__mode = "k"}),
+	MarkedCategories = {}
+}
+
+local function getRoot()
+	local char = lp.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
 end
 
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "Free99NightGui"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = guiParent
+function bringUtility:ShouldBringItem(item, root)
+	if not item or not item.Parent or not root then return false end
+	local pos = getItemPosition(item)
+	if not pos then return false end
 
-local GUI_WIDTH = 230
-local GUI_HEIGHT = 250
-local TOP_HEIGHT = 28
-local TAB_HEIGHT = 24
+	if self.BroughtItems[item] then
+		local dist = (pos - root.Position).Magnitude
+		if dist > 30 then
+			self.BroughtItems[item] = nil
+			return true
+		end
+		return false
+	end
 
-local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, GUI_WIDTH, 0, GUI_HEIGHT)
-MainFrame.Position = UDim2.new(0.5, -GUI_WIDTH / 2, 0.25, 0)
-MainFrame.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
-MainFrame.BorderSizePixel = 0
-MainFrame.ClipsDescendants = true
-MainFrame.Parent = ScreenGui
-
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 10)
-MainCorner.Parent = MainFrame
-
-local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(48, 48, 54)
-MainStroke.Thickness = 1.2
-MainStroke.Parent = MainFrame
-
--- Thanh tiêu đề
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, 0, 0, TOP_HEIGHT)
-TopBar.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
-TopBar.BorderSizePixel = 0
-TopBar.Parent = MainFrame
-
-local TopCorner = Instance.new("UICorner")
-TopCorner.CornerRadius = UDim.new(0, 10)
-TopCorner.Parent = TopBar
-
-local TopCover = Instance.new("Frame")
-TopCover.Size = UDim2.new(1, 0, 0, 10)
-TopCover.Position = UDim2.new(0, 0, 1, -10)
-TopCover.BackgroundColor3 = Color3.fromRGB(24, 24, 28)
-TopCover.BorderSizePixel = 0
-TopCover.Parent = TopBar
-
-local TitleLabel = Instance.new("TextLabel")
-TitleLabel.Size = UDim2.new(1, -36, 1, 0)
-TitleLabel.Position = UDim2.new(0, 8, 0, 0)
-TitleLabel.BackgroundTransparency = 1
-TitleLabel.Text = "Free 99 night script"
-TitleLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
-TitleLabel.TextSize = 12
-TitleLabel.Font = Enum.Font.GothamBold
-TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-TitleLabel.Parent = TopBar
-
-local MinBtn = Instance.new("TextButton")
-MinBtn.Size = UDim2.new(0, 20, 0, 20)
-MinBtn.Position = UDim2.new(1, -24, 0.5, -10)
-MinBtn.BackgroundColor3 = Color3.fromRGB(38, 38, 44)
-MinBtn.Text = "-"
-MinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-MinBtn.TextSize = 14
-MinBtn.Font = Enum.Font.GothamBold
-MinBtn.Parent = TopBar
-
-local MinCorner = Instance.new("UICorner")
-MinCorner.CornerRadius = UDim.new(0, 5)
-MinCorner.Parent = MinBtn
-
--- Thanh Tab (4 Tabs: Kill Aura, Bring Stuff, Auto, Character)
-local TabBar = Instance.new("Frame")
-TabBar.Name = "TabBar"
-TabBar.Size = UDim2.new(1, -12, 0, TAB_HEIGHT)
-TabBar.Position = UDim2.new(0, 6, 0, TOP_HEIGHT + 4)
-TabBar.BackgroundColor3 = Color3.fromRGB(22, 22, 26)
-TabBar.BorderSizePixel = 0
-TabBar.Parent = MainFrame
-
-local TabCorner = Instance.new("UICorner")
-TabCorner.CornerRadius = UDim.new(0, 6)
-TabCorner.Parent = TabBar
-
-local TabLayout = Instance.new("UIListLayout")
-TabLayout.FillDirection = Enum.FillDirection.Horizontal
-TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-TabLayout.Padding = UDim.new(0, 2)
-TabLayout.Parent = TabBar
-
--- Khung chứa nội dung từng Tab
-local PagesContainer = Instance.new("Frame")
-PagesContainer.Name = "PagesContainer"
-PagesContainer.Size = UDim2.new(1, -12, 1, -(TOP_HEIGHT + TAB_HEIGHT + 12))
-PagesContainer.Position = UDim2.new(0, 6, 0, TOP_HEIGHT + TAB_HEIGHT + 8)
-PagesContainer.BackgroundTransparency = 1
-PagesContainer.Parent = MainFrame
-
-local tabNames = {"Kill Aura", "Bring Stuff", "Auto", "Character"}
-local tabButtons = {}
-local tabPages = {}
-
--- Dropdown nổi dùng chung
-local activeDropdownList = nil
-local DropdownPopup = Instance.new("ScrollingFrame")
-DropdownPopup.Name = "DropdownPopup"
-DropdownPopup.Size = UDim2.new(0, 140, 0, 110)
-DropdownPopup.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
-DropdownPopup.BorderSizePixel = 0
-DropdownPopup.ScrollBarThickness = 3
-DropdownPopup.Visible = false
-DropdownPopup.ZIndex = 50
-DropdownPopup.Parent = ScreenGui
-
-local DropPopCorner = Instance.new("UICorner")
-DropPopCorner.CornerRadius = UDim.new(0, 6)
-DropPopCorner.Parent = DropdownPopup
-
-local DropPopStroke = Instance.new("UIStroke")
-DropPopStroke.Color = Color3.fromRGB(70, 70, 80)
-DropPopStroke.Thickness = 1
-DropPopStroke.Parent = DropdownPopup
-
-local DropPopLayout = Instance.new("UIListLayout")
-DropPopLayout.SortOrder = Enum.SortOrder.LayoutOrder
-DropPopLayout.Parent = DropdownPopup
-
-local function openDropdown(anchorBtn, options, onSelect)
-    for _, child in ipairs(DropdownPopup:GetChildren()) do
-        if child:IsA("TextButton") then
-            child:Destroy()
-        end
-    end
-
-    local btnHeight = 22
-    DropdownPopup.Size = UDim2.new(0, anchorBtn.AbsoluteSize.X, 0, math.min(#options * btnHeight, 115))
-    DropdownPopup.CanvasSize = UDim2.new(0, 0, 0, #options * btnHeight)
-
-    local screenH = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 800
-    local posY = anchorBtn.AbsolutePosition.Y + anchorBtn.AbsoluteSize.Y + 2
-    if posY + DropdownPopup.Size.Y.Offset > screenH - 10 then
-        posY = anchorBtn.AbsolutePosition.Y - DropdownPopup.Size.Y.Offset - 2
-    end
-
-    DropdownPopup.Position = UDim2.new(0, anchorBtn.AbsolutePosition.X, 0, posY)
-
-    for _, opt in ipairs(options) do
-        local optBtn = Instance.new("TextButton")
-        optBtn.Size = UDim2.new(1, 0, 0, btnHeight)
-        optBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
-        optBtn.BorderSizePixel = 0
-        optBtn.Text = "  " .. tostring(opt)
-        optBtn.TextColor3 = Color3.fromRGB(235, 235, 240)
-        optBtn.TextSize = 11
-        optBtn.Font = Enum.Font.Gotham
-        optBtn.TextXAlignment = Enum.TextXAlignment.Left
-        optBtn.ZIndex = 51
-        optBtn.Parent = DropdownPopup
-
-        optBtn.MouseButton1Click:Connect(function()
-            onSelect(opt)
-            DropdownPopup.Visible = false
-        end)
-    end
-
-    DropdownPopup.Visible = true
+	return true
 end
 
--- Helper tạo Toggle
-local function createToggle(parent, order, labelText, initialState, onToggle)
-    local btn = Instance.new("TextButton")
-    btn.LayoutOrder = order
-    btn.Size = UDim2.new(1, 0, 0, 26)
-    btn.BackgroundColor3 = initialState and Color3.fromRGB(34, 85, 52) or Color3.fromRGB(30, 30, 36)
-    btn.Text = labelText .. (initialState and " ✅" or " ❎")
-    btn.TextColor3 = Color3.fromRGB(240, 240, 245)
-    btn.TextSize = 11
-    btn.Font = Enum.Font.GothamSemibold
-    btn.Parent = parent
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 6)
-    corner.Parent = btn
-
-    local state = initialState
-    btn.MouseButton1Click:Connect(function()
-        state = not state
-        btn.Text = labelText .. (state and " ✅" or " ❎")
-        btn.BackgroundColor3 = state and Color3.fromRGB(34, 85, 52) or Color3.fromRGB(30, 30, 36)
-        onToggle(state)
-    end)
-
-    return btn
+function bringUtility:BringSingleItem(item, root, currentRemotes)
+	if not item or not item.Parent or not root or not currentRemotes then return false end
+	local destCF = root.CFrame * CFrame.new(0, 0, -5)
+	local ok = pcall(function()
+		currentRemotes.RequestStartDraggingItem:FireServer(item)
+		if item:IsA("Model") then
+			item:PivotTo(destCF)
+		elseif item:IsA("BasePart") then
+			item.CFrame = destCF
+		end
+		currentRemotes.StopDraggingItem:FireServer(item)
+	end)
+	if ok then
+		self.BroughtItems[item] = true
+	end
+	return ok
 end
 
--- Helper tạo Slider
-local function createSlider(parent, order, titleText, minVal, maxVal, defaultVal, decimals, suffix, onChange)
-    local container = Instance.new("Frame")
-    container.LayoutOrder = order
-    container.Size = UDim2.new(1, 0, 0, 34)
-    container.BackgroundColor3 = Color3.fromRGB(24, 24, 29)
-    container.BorderSizePixel = 0
-    container.Parent = parent
-
-    local cCorner = Instance.new("UICorner")
-    cCorner.CornerRadius = UDim.new(0, 6)
-    cCorner.Parent = container
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -12, 0, 14)
-    label.Position = UDim2.new(0, 6, 0, 2)
-    label.BackgroundTransparency = 1
-    label.Text = titleText .. " : " .. tostring(defaultVal) .. (suffix or "")
-    label.TextColor3 = Color3.fromRGB(215, 215, 220)
-    label.TextSize = 10
-    label.Font = Enum.Font.GothamMedium
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = container
-
-    local bg = Instance.new("Frame")
-    bg.Size = UDim2.new(1, -16, 0, 5)
-    bg.Position = UDim2.new(0, 8, 0, 22)
-    bg.BackgroundColor3 = Color3.fromRGB(50, 50, 58)
-    bg.BorderSizePixel = 0
-    bg.Parent = container
-
-    local bgCorner = Instance.new("UICorner")
-    bgCorner.CornerRadius = UDim.new(1, 0)
-    bgCorner.Parent = bg
-
-    local alpha = math.clamp((defaultVal - minVal) / (maxVal - minVal), 0, 1)
-
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.new(alpha, 0, 1, 0)
-    fill.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
-    fill.BorderSizePixel = 0
-    fill.Parent = bg
-
-    local fillCorner = Instance.new("UICorner")
-    fillCorner.CornerRadius = UDim.new(1, 0)
-    fillCorner.Parent = fill
-
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 11, 0, 11)
-    knob.Position = UDim2.new(alpha, -5.5, 0.5, -5.5)
-    knob.BackgroundColor3 = Color3.fromRGB(46, 204, 113)
-    knob.BorderSizePixel = 0
-    knob.Parent = bg
-
-    local knobCorner = Instance.new("UICorner")
-    knobCorner.CornerRadius = UDim.new(1, 0)
-    knobCorner.Parent = knob
-
-    local knobStroke = Instance.new("UIStroke")
-    knobStroke.Color = Color3.fromRGB(255, 255, 255)
-    knobStroke.Thickness = 1.2
-    knobStroke.Parent = knob
-
-    local draggingSlider = false
-    local function applyX(x)
-        local rel = math.clamp((x - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
-        local raw = minVal + rel * (maxVal - minVal)
-        local finalVal
-        if decimals and decimals > 0 then
-            local mult = 10 ^ decimals
-            finalVal = math.floor(raw * mult + 0.5) / mult
-        else
-            finalVal = math.floor(raw + 0.5)
-        end
-        label.Text = titleText .. " : " .. tostring(finalVal) .. (suffix or "")
-        fill.Size = UDim2.new(rel, 0, 1, 0)
-        knob.Position = UDim2.new(rel, -5.5, 0.5, -5.5)
-        onChange(finalVal)
-    end
-
-    bg.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            draggingSlider = true
-            applyX(input.Position.X)
-        end
-    end)
-
-    UserInputService.InputChanged:Connect(function(input)
-        if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            applyX(input.Position.X)
-        end
-    end)
-
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            draggingSlider = false
-        end
-    end)
-
-    return container
+function bringUtility:AreAllCategoriesMarked()
+	for _, catName in ipairs(AllowedCategories) do
+		if not self.MarkedCategories[catName] then
+			return false
+		end
+	end
+	return true
 end
 
--- Khởi tạo 4 Page và Tab Buttons
-local tabWidth = (GUI_WIDTH - 12 - (3 * 2)) / 4
-for idx, tName in ipairs(tabNames) do
-    local tBtn = Instance.new("TextButton")
-    tBtn.Name = "Tab_" .. tName
-    tBtn.Size = UDim2.new(0, tabWidth, 1, 0)
-    tBtn.BackgroundColor3 = idx == 1 and Color3.fromRGB(46, 134, 222) or Color3.fromRGB(32, 32, 38)
-    tBtn.Text = tName
-    tBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    tBtn.TextSize = 9
-    tBtn.Font = Enum.Font.GothamBold
-    tBtn.TextTruncate = Enum.TextTruncate.AtEnd
-    tBtn.Parent = TabBar
-
-    local tCorner = Instance.new("UICorner")
-    tCorner.CornerRadius = UDim.new(0, 5)
-    tCorner.Parent = tBtn
-
-    local page = Instance.new("ScrollingFrame")
-    page.Name = "Page_" .. tName
-    page.Size = UDim2.new(1, 0, 1, 0)
-    page.BackgroundTransparency = 1
-    page.BorderSizePixel = 0
-    page.ScrollBarThickness = 2
-    page.CanvasSize = UDim2.new(0, 0, 0, 220)
-    page.Visible = (idx == 1)
-    page.Parent = PagesContainer
-
-    local pLayout = Instance.new("UIListLayout")
-    pLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    pLayout.Padding = UDim.new(0, 5)
-    pLayout.Parent = page
-
-    tabButtons[tName] = tBtn
-    tabPages[tName] = page
-
-    tBtn.MouseButton1Click:Connect(function()
-        DropdownPopup.Visible = false
-        for nameKey, b in pairs(tabButtons) do
-            b.BackgroundColor3 = (nameKey == tName) and Color3.fromRGB(46, 134, 222) or Color3.fromRGB(32, 32, 38)
-            tabPages[nameKey].Visible = (nameKey == tName)
-        end
-    end)
+function bringUtility:Stop()
+	self.IsBringing = false
+	if self.LoopTask then
+		task.cancel(self.LoopTask)
+		self.LoopTask = nil
+	end
 end
 
--- ==========================================
--- NỘI DUNG TAB 1: KILL AURA
--- ==========================================
-do
-    local p = tabPages["Kill Aura"]
-    createToggle(p, 1, "Kill Aura", getgenv().killAura, function(v)
-        getgenv().killAura = v
-    end)
-    createSlider(p, 2, "Range", 20, 300, getgenv().killAuraRange, 0, " studs", function(v)
-        getgenv().killAuraRange = v
-    end)
-    createSlider(p, 3, "Delay attack", 0.5, 2, getgenv().killAuraDelay, 1, "s", function(v)
-        getgenv().killAuraDelay = v
-    end)
+function bringUtility:Start()
+	if self.IsBringing then return end
+	if self:AreAllCategoriesMarked() then
+		self.MarkedCategories = {}
+	end
+
+	self.IsBringing = true
+	self.LoopTask = task.spawn(function()
+		while self.IsBringing do
+			local root = getRoot()
+			local itemsFolder = workspace:FindFirstChild("Items")
+			local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+			local list = Categories[self.SelectedCategory]
+			local rate = SpeedRates[self.SelectedSpeed] or 15
+			local interval = math.max(0.05, 1 / rate)
+
+			if root and itemsFolder and currentRemotes and list then
+				local nameSet = makeNameSet(list)
+				local found = collectMatchingItems(itemsFolder, nameSet)
+				local hadUnmarkedCandidate = false
+
+				for _, item in ipairs(found) do
+					if not self.IsBringing then break end
+					root = getRoot()
+					if not root then break end
+
+					if self:ShouldBringItem(item, root) then
+						hadUnmarkedCandidate = true
+						self:BringSingleItem(item, root, currentRemotes)
+						task.wait(interval)
+					end
+				end
+
+				if self.IsBringing and not hadUnmarkedCandidate then
+					self.MarkedCategories[self.SelectedCategory] = true
+					if self:AreAllCategoriesMarked() then
+						self:Stop()
+						break
+					end
+				end
+			end
+
+			task.wait(0.35)
+		end
+	end)
 end
 
--- ==========================================
--- NỘI DUNG TAB 2: BRING STUFF
--- ==========================================
-do
-    local p = tabPages["Bring Stuff"]
+BringTab:CreateToggle({
+	Name = "Bring Category",
+	CurrentValue = false,
+	Callback = function(Value)
+		if Value then
+			bringUtility.MarkedCategories[bringUtility.SelectedCategory] = nil
+			bringUtility:Start()
+		else
+			bringUtility:Stop()
+		end
+	end
+})
 
-    local catBtn = Instance.new("TextButton")
-    catBtn.LayoutOrder = 1
-    catBtn.Size = UDim2.new(1, 0, 0, 24)
-    catBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
-    catBtn.Text = "  Category: " .. selectedCategory .. " ▾"
-    catBtn.TextColor3 = Color3.fromRGB(240, 240, 245)
-    catBtn.TextSize = 10
-    catBtn.Font = Enum.Font.GothamSemibold
-    catBtn.TextXAlignment = Enum.TextXAlignment.Left
-    catBtn.Parent = p
+BringTab:CreateDropdown({
+	Name = "Speed",
+	Options = {"Slow", "Medium", "Fast"},
+	CurrentOption = "Medium",
+	Callback = function(Selected)
+		local val = type(Selected) == "table" and Selected[1] or Selected
+		bringUtility.SelectedSpeed = val
+	end
+})
 
-    local catCorner = Instance.new("UICorner")
-    catCorner.CornerRadius = UDim.new(0, 6)
-    catCorner.Parent = catBtn
-
-    catBtn.MouseButton1Click:Connect(function()
-        openDropdown(catBtn, AllowedCategories, function(chosen)
-            selectedCategory = chosen
-            catBtn.Text = "  Category: " .. selectedCategory .. " ▾"
-        end)
-    end)
-
-    local speedBtn = Instance.new("TextButton")
-    speedBtn.LayoutOrder = 2
-    speedBtn.Size = UDim2.new(1, 0, 0, 24)
-    speedBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
-    speedBtn.Text = "  Speed bring: " .. selectedSpeed .. " (" .. SpeedRates[selectedSpeed] .. "/s) ▾"
-    speedBtn.TextColor3 = Color3.fromRGB(240, 240, 245)
-    speedBtn.TextSize = 10
-    speedBtn.Font = Enum.Font.GothamSemibold
-    speedBtn.TextXAlignment = Enum.TextXAlignment.Left
-    speedBtn.Parent = p
-
-    local speedCorner = Instance.new("UICorner")
-    speedCorner.CornerRadius = UDim.new(0, 6)
-    speedCorner.Parent = speedBtn
-
-    speedBtn.MouseButton1Click:Connect(function()
-        openDropdown(speedBtn, {"Slow", "Medium", "Fast"}, function(chosen)
-            selectedSpeed = chosen
-            speedBtn.Text = "  Speed bring: " .. selectedSpeed .. " (" .. SpeedRates[selectedSpeed] .. "/s) ▾"
-        end)
-    end)
-
-    local startBtn = Instance.new("TextButton")
-    startBtn.LayoutOrder = 3
-    startBtn.Size = UDim2.new(1, 0, 0, 25)
-    startBtn.BackgroundColor3 = Color3.fromRGB(39, 174, 96)
-    startBtn.Text = "Start Bring Category"
-    startBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    startBtn.TextSize = 11
-    startBtn.Font = Enum.Font.GothamBold
-    startBtn.Parent = p
-
-    local startCorner = Instance.new("UICorner")
-    startCorner.CornerRadius = UDim.new(0, 6)
-    startCorner.Parent = startBtn
-
-    startBtn.MouseButton1Click:Connect(function()
-        startBringCategory()
-    end)
-
-    local stopBtn = Instance.new("TextButton")
-    stopBtn.LayoutOrder = 4
-    stopBtn.Size = UDim2.new(1, 0, 0, 25)
-    stopBtn.BackgroundColor3 = Color3.fromRGB(192, 57, 43)
-    stopBtn.Text = "Stop Bring Category"
-    stopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    stopBtn.TextSize = 11
-    stopBtn.Font = Enum.Font.GothamBold
-    stopBtn.Parent = p
-
-    local stopCorner = Instance.new("UICorner")
-    stopCorner.CornerRadius = UDim.new(0, 6)
-    stopCorner.Parent = stopBtn
-
-    stopBtn.MouseButton1Click:Connect(function()
-        stopBringCategory()
-    end)
-end
-
--- ==========================================
--- NỘI DUNG TAB 3: AUTO
--- ==========================================
-do
-    local p = tabPages["Auto"]
-    createToggle(p, 1, "Auto eat", getgenv().autoEat, function(v)
-        getgenv().autoEat = v
-    end)
-    createSlider(p, 2, "Hungry", 10, 200, getgenv().autoEatHungry, 0, "", function(v)
-        getgenv().autoEatHungry = v
-    end)
-    createSlider(p, 3, "Range", 10, 50, getgenv().autoEatRange, 0, " studs", function(v)
-        getgenv().autoEatRange = v
-    end)
-end
-
--- ==========================================
--- NỘI DUNG TAB 4: CHARACTER
--- ==========================================
-do
-    local p = tabPages["Character"]
-    p.CanvasSize = UDim2.new(0, 0, 0, 265)
-
-    createToggle(p, 1, "Speed", getgenv().speedEnabled, function(v)
-        getgenv().speedEnabled = v
-        if not v then
-            local hum = getHumanoid()
-            if hum then hum.WalkSpeed = 16 end
-        end
-    end)
-
-    createSlider(p, 2, "Speed", 16, 125, getgenv().speedValue, 0, "", function(v)
-        getgenv().speedValue = v
-    end)
-
-    createToggle(p, 3, "Double Jump", getgenv().doubleJumpEnabled, function(v)
-        getgenv().doubleJumpEnabled = v
-    end)
-
-    createToggle(p, 4, "Anti void", getgenv().antiVoidEnabled, function(v)
-        getgenv().antiVoidEnabled = v
-        setAntiVoid(v)
-    end)
-
-    createToggle(p, 5, "Fling all", getgenv().flingAllEnabled, function(v)
-        getgenv().flingAllEnabled = v
-    end)
-end
-
--- ==========================================
--- THU GỌN (- / +) & KÉO THẢ MƯỢT MÀ
--- ==========================================
-local minimized = false
-MinBtn.MouseButton1Click:Connect(function()
-    minimized = not minimized
-    DropdownPopup.Visible = false
-    if minimized then
-        MinBtn.Text = "+"
-        TopCover.Visible = false
-        TabBar.Visible = false
-        PagesContainer.Visible = false
-        TweenService:Create(MainFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
-            Size = UDim2.new(0, GUI_WIDTH, 0, TOP_HEIGHT)
-        }):Play()
-    else
-        MinBtn.Text = "-"
-        TopCover.Visible = true
-        TweenService:Create(MainFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
-            Size = UDim2.new(0, GUI_WIDTH, 0, GUI_HEIGHT)
-        }):Play()
-        task.delay(0.15, function()
-            if not minimized then
-                TabBar.Visible = true
-                PagesContainer.Visible = true
-            end
-        end)
-    end
-end)
-
-local dragging = false
-local dragInput, dragStart, startPos
-
-TopBar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = MainFrame.Position
-        DropdownPopup.Visible = false
-
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
-    end
-end)
-
-TopBar.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        local delta = input.Position - dragStart
-        MainFrame.Position = UDim2.new(
-            startPos.X.Scale,
-            startPos.X.Offset + delta.X,
-            startPos.Y.Scale,
-            startPos.Y.Offset + delta.Y
-        )
-    end
-end)
+BringTab:CreateDropdown({
+	Name = "Category",
+	Options = AllowedCategories,
+	CurrentOption = AllowedCategories[1],
+	Callback = function(Selected)
+		local val = type(Selected) == "table" and Selected[1] or Selected
+		bringUtility.SelectedCategory = val
+		bringUtility.MarkedCategories[val] = nil
+	end
+})
