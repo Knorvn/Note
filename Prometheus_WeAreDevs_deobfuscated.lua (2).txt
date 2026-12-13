@@ -1,0 +1,1684 @@
+-- This file was deobfuscated & Cleaned using SigmaBot V7 | .gg/Zame2JAGDr
+
+local players = game:GetService("Players")
+local workspaceService = game:GetService("Workspace")
+local runService = game:GetService("RunService")
+local replicatedStorage = game:GetService("ReplicatedStorage")
+local virtualInputManager = game:GetService("VirtualInputManager")
+local window = loadstring(game:HttpGet("https://sirius.menu/rayfield"))():CreateWindow({
+Name = "99 Nights in the Forest - https://t.me/tornadoscripts", LoadingTitle = "Loading Optimized Hub...", LoadingSubtitle = "by https://t.me/tornadoscripts", Theme = "Dark", ToggleUIKeybind = "K", })
+local autoFarmTab = window:CreateTab("Auto Farm", 4483362458)
+local trollTab = window:CreateTab("Troll", 4483362458)
+local bringTab = window:CreateTab("Bring", 4483362458)
+local hostileTab = window:CreateTab("Hostile", 4483362458)
+local neutralPassiveTab = window:CreateTab("Neutral & Passive", 4483362458)
+local itemsFoodTab = window:CreateTab("Items & Food", 4483362458)
+local espSettingsTab = window:CreateTab("ESP Settings", 4483362458)
+local playerTab = window:CreateTab("Player", 4483362458)
+local localPlayer = players.LocalPlayer
+local currentCamera = workspace.CurrentCamera
+local remoteEvents = replicatedStorage:FindFirstChild("RemoteEvents")
+
+if remoteEvents then
+    remoteEvents = remoteEvents:FindFirstChild("ToolDamageObject")
+end
+
+local v15 = {
+["Old Axe"] = 1, ["Good Axe"] = 2, ["Ice Axe"] = 3, ["Strong Axe"] = 4, Chainsaw = 5, ["Freezing Axe"] = 6, ["Admin Axe"] = 7, }
+local value = false
+local v16 = 30
+local map = {
+Fuel = true, Scrap = true, Weapons = true, Ammo = true, Tools = true, Armor = true, Warm = true, Food = true, Materials = true, Keys = true, }
+local map2 = {
+["Old Sack"] = 5, ["Good Sack"] = 15, ["Infernal Sack"] = 20, ["Giant Sack"] = 25, ["Admin Sack"] = 99999, }
+local value2 = false
+local color = Color3.fromRGB(0, 255, 255)
+local value3 = false
+local walkSpeed = 16
+local value4 = false
+local jumpPower = 50
+local v17 = false
+local flySpeed = 50
+local bodyGyro
+local connect, bodyVelocity
+
+local function makeBodyGyro(p2)
+    v17 = p2
+    local character = localPlayer.Character
+
+    if not character then
+        return
+    end
+
+local humanoid = character:FindFirstChildOfClass("Humanoid")
+local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+
+if not humanoid or not humanoidRootPart then
+    return
+end
+
+if v17 then
+    humanoid.PlatformStand = true
+
+    bodyGyro = Instance.new("BodyGyro")
+    bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+    bodyGyro.P = 90000
+    bodyGyro.D = 1000
+    bodyGyro.Parent = humanoidRootPart
+
+    bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    bodyVelocity.P = 50000
+    bodyVelocity.Parent = humanoidRootPart
+
+    connect = runService.RenderStepped:Connect(function()
+        if not character.Parent or humanoid.Health <= 0 then
+            if connect then
+                connect:Disconnect()
+            end
+
+        if bodyVelocity then
+            bodyVelocity:Destroy()
+        end
+
+    if bodyGyro then
+        bodyGyro:Destroy()
+    end
+
+humanoid.PlatformStand = false
+return
+end
+
+local currentCamera2 = workspace.CurrentCamera
+
+if not currentCamera2 then
+    return
+end
+
+local moveDirection = humanoid.MoveDirection
+
+if moveDirection.Magnitude > 0.01 then
+    local vectorToObjectSpace = currentCamera2.CFrame:VectorToObjectSpace(moveDirection)
+    local x = vectorToObjectSpace.X
+    local z = vectorToObjectSpace.Z
+    local lookVector = currentCamera2.CFrame.LookVector
+    local v18 = currentCamera2.CFrame.RightVector * x + lookVector * -z
+
+    if v18.Magnitude > 0.01 then
+        bodyVelocity.Velocity = v18.Unit * flySpeed
+    else
+        bodyVelocity.Velocity = Vector3.zero
+    end
+else
+    bodyVelocity.Velocity = Vector3.zero
+end
+
+bodyGyro.CFrame = currentCamera2.CFrame
+end)
+else
+    if connect then
+        connect:Disconnect()
+    end
+
+if bodyVelocity then
+    bodyVelocity:Destroy()
+end
+
+if bodyGyro then
+    bodyGyro:Destroy()
+end
+
+if humanoid then
+    humanoid.PlatformStand = false
+end
+end
+end
+
+localPlayer.CharacterAdded:Connect(function(character2)
+    if v17 then
+        makeBodyGyro(false)
+        task.wait(1)
+        makeBodyGyro(true)
+    end
+end)
+local value5 = false
+local selectAxe = "Old Axe"
+local spamSpeed = 5
+local options = { "Old Axe", "Good Axe", "Strong Axe", "Chainsaw", "Freezing Axe" }
+
+local function findFirstChild()
+    local character3 = localPlayer.Character
+
+    if not character3 then
+        return
+    end
+
+local humanoid2 = character3:FindFirstChild("Humanoid")
+
+if not humanoid2 then
+    return
+end
+
+if value4 then
+    humanoid2.JumpPower = jumpPower
+    humanoid2.UseJumpPower = true
+else
+    humanoid2.JumpPower = 50
+    humanoid2.UseJumpPower = true
+end
+end
+
+local value6 = false
+
+local function findFirstChild2()
+    local character4 = localPlayer.Character
+
+    if not character4 then
+        return
+    end
+
+local humanoid3 = character4:FindFirstChild("Humanoid")
+
+if not humanoid3 then
+    return
+end
+
+if value3 then
+    humanoid3.WalkSpeed = walkSpeed
+else
+    humanoid3.WalkSpeed = 16
+end
+end
+
+local flag = false
+local v19 = 0
+local swingCooldown = 0.4
+
+localPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    findFirstChild2()
+    findFirstChild()
+end)
+local visible = false
+
+local function makeTextLabel()
+    local character5 = localPlayer.Character
+
+    if not character5 then
+        return nil
+    end
+
+local head = character5:FindFirstChild("Head")
+or character5:FindFirstChild("HumanoidRootPart")
+
+if not head then
+    return nil
+end
+
+local autoLootDebugTag = head:FindFirstChild("AutoLootDebugTag")
+
+if autoLootDebugTag then
+    return autoLootDebugTag
+end
+
+local autoLootDebugTag2 = Instance.new("BillboardGui")
+autoLootDebugTag2.Name = "AutoLootDebugTag"
+autoLootDebugTag2.Adornee = head
+autoLootDebugTag2.Size = UDim2.new(0, 200, 0, 50)
+autoLootDebugTag2.StudsOffset = Vector3.new(0, 4.5, 0)
+autoLootDebugTag2.AlwaysOnTop = true
+autoLootDebugTag2.Parent = head
+
+local debugLabel = Instance.new("TextLabel")
+debugLabel.Name = "DebugLabel"
+debugLabel.Size = UDim2.new(1, 0, 1, 0)
+debugLabel.BackgroundTransparency = 1
+debugLabel.TextScaled = true
+debugLabel.Font = Enum.Font.Code
+debugLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+debugLabel.TextStrokeTransparency = 0
+debugLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+debugLabel.Text = "AutoLoot: Initializing..."
+debugLabel.Visible = visible
+debugLabel.Parent = autoLootDebugTag2
+
+return autoLootDebugTag2
+end
+
+local function findFirstChild3(text)
+    if not visible then
+        local character6 = localPlayer.Character
+
+        if character6 then
+            local head2 = character6:FindFirstChild("Head")
+            or character6:FindFirstChild("HumanoidRootPart")
+
+            if head2 and head2:FindFirstChild("AutoLootDebugTag") then
+                head2.AutoLootDebugTag.DebugLabel.Visible = false
+            end
+    end
+
+return
+end
+
+local character7 = localPlayer.Character
+
+if not character7 then
+    return
+end
+
+local head3 = character7:FindFirstChild("Head")
+or character7:FindFirstChild("HumanoidRootPart")
+
+if not head3 then
+    return
+end
+
+local autoLootDebugTag3 = head3:FindFirstChild("AutoLootDebugTag")
+
+if autoLootDebugTag3 and autoLootDebugTag3:FindFirstChild("DebugLabel") then
+    autoLootDebugTag3.DebugLabel.Visible = true
+    autoLootDebugTag3.DebugLabel.Text = text
+else
+    local textLabel = makeTextLabel()
+
+    if textLabel and textLabel:FindFirstChild("DebugLabel") then
+        textLabel.DebugLabel.Visible = true
+        textLabel.DebugLabel.Text = text
+    end
+end
+end
+
+local live = {}
+
+local function makeTextLabel2(player)
+    if player == localPlayer then
+        return
+    end
+
+local character8 = player.Character
+
+if not character8 then
+    return
+end
+
+if live[player] then
+    local v20 = live[player]
+
+    if v20.Highlight then
+        v20.Highlight:Destroy()
+    end
+
+if v20.Billboard then
+    v20.Billboard:Destroy()
+end
+
+live[player] = nil
+end
+
+local highlight = Instance.new("Highlight")
+highlight.Parent = character8
+highlight.FillColor = color
+highlight.FillTransparency = 0.3
+highlight.OutlineColor = color
+highlight.OutlineTransparency = 0.1
+highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+
+local billboardGui = Instance.new("BillboardGui")
+billboardGui.Parent = character8
+billboardGui.Adornee = character8:FindFirstChild("Head") or character8
+billboardGui.Size = UDim2.new(0, 150, 0, 50)
+billboardGui.StudsOffset = Vector3.new(0, 3, 0)
+billboardGui.AlwaysOnTop = true
+
+local textLabel2 = Instance.new("TextLabel")
+textLabel2.Parent = billboardGui
+textLabel2.Size = UDim2.new(1, 0, 1, 0)
+textLabel2.BackgroundTransparency = 1
+textLabel2.TextScaled = true
+textLabel2.Font = Enum.Font.SourceSansBold
+textLabel2.TextStrokeTransparency = 0
+textLabel2.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+textLabel2.Text = string.format("%s\n[%s]", player.Name, player.DisplayName or "")
+textLabel2.TextColor3 = color
+
+live[player] = { Highlight = highlight, Billboard = billboardGui, Label = textLabel2 }
+end
+
+local destroy
+
+local function getPlayers()
+    if not value2 then
+        for key2, _ in pairs(live) do
+            destroy(key2)
+        end
+
+    return
+end
+
+for _, value7 in pairs(players:GetPlayers()) do
+    if value7 ~= localPlayer then
+        if value7.Character then
+            if live[value7] then
+                if live[value7].Highlight then
+                    live[value7].Highlight.FillColor = color
+                    live[value7].Highlight.OutlineColor = color
+                end
+
+            if live[value7].Label then
+                live[value7].Label.TextColor3 = color
+            end
+    else
+        makeTextLabel2(value7)
+    end
+else
+    destroy(value7)
+end
+end
+end
+end
+
+function destroy(key3)
+    if live[key3] then
+        if live[key3].Highlight then
+            live[key3].Highlight:Destroy()
+        end
+
+    if live[key3].Billboard then
+        live[key3].Billboard:Destroy()
+    end
+
+live[key3] = nil
+end
+end
+
+players.PlayerAdded:Connect(function(player2)
+    player2.CharacterAdded:Connect(function()
+        if value2 then
+            task.wait(0.5)
+            makeTextLabel2(player2)
+        end
+end)
+end)
+players.PlayerRemoving:Connect(function(player3) destroy(player3) end)
+
+runService.RenderStepped:Connect(function()
+    if value2 then
+        getPlayers()
+    end
+end)
+local maxDistance = 500
+local value8 = true
+local v21 = {
+Hostile = false, Neutral = false, Passive = false, Traders = false, Children = false, Tools = false, Weapons = false, Armor = false, Food = false, Materials = false, Keys = false, SmallTree = false, BigTree = false, Chest = false, Fuel = false, Scrap = false, Ammo = false, Warm = false, }
+local v22 = {
+Hostile = Color3.fromRGB(255, 0, 0), Neutral = Color3.fromRGB(255, 255, 0), Passive = Color3.fromRGB(0, 255, 0), Traders = Color3.fromRGB(0, 255, 255), Children = Color3.fromRGB(255, 105, 180), Tools = Color3.fromRGB(139, 69, 19), Weapons = Color3.fromRGB(255, 69, 0), Armor = Color3.fromRGB(138, 43, 226), Food = Color3.fromRGB(50, 205, 50), Materials = Color3.fromRGB(210, 180, 140), Keys = Color3.fromRGB(255, 215, 0), SmallTree = Color3.fromRGB(0, 255, 0), BigTree = Color3.fromRGB(34, 139, 34), Chest = Color3.fromRGB(255, 165, 0), Fuel = Color3.fromRGB(255, 140, 0), Scrap = Color3.fromRGB(192, 192, 192), Ammo = Color3.fromRGB(255, 0, 255), Warm = Color3.fromRGB(0, 206, 209), }
+local v23 = {
+Wolf = true, ["Alpha Wolf"] = true, Bear = true, ["Polar Bear"] = true, ["Arctic Fox"] = true, Scorpion = true, Boar = true, Frog = true, ["Meteor Crab"] = true, Hellephant = true, Cultist = true, ["Brute Cultist"] = true, ["Crossbow Cultist"] = true, ["Darkstring Cultist"] = true, ["Juggernaut Cultist"] = true, ["Cultist King"] = true, Alien = true, ["Alien Elite"] = true, ["The Deer"] = true, ["The Bat"] = true, ["The Cat"] = true, ["The Owl"] = true, ["The Ram"] = true, ["Evil Bunny"] = true, ["Shadow Cultist"] = true, }
+local v24 = { Mammoth = true, ["Mossy Mammoth"] = true }
+local v25 = {
+Bunny = true, Horse = true, Turkey = true, Chick = true, Kiwi = true, }
+local v26 = {
+["Pelt Trader"] = true, ["Furniture Trader"] = true, Fairy = true, ["Tool Trader"] = true, }
+local v27 = {
+["Dino Kid"] = true, ["Squid Kid"] = true, ["Kraken Kid"] = true, ["Koala Kid"] = true, }
+local v28 = {}
+
+for k = 1, 6 do
+    v28["Item Chest" .. k] = true
+end
+
+for m = 1, 4 do
+    v28["StoneChest" .. m] = true
+end
+
+for n = 1, 4 do
+    v28["Volcanic Chest" .. n] = true
+end
+
+local map3 = {
+Fuel = { "Coal", "Fuel Canister", "Oil Barrel", "Log", "Super Log" }, Scrap = {
+"Bolt", "Sheet Metal", "Old Radio", "Broken Microwave", "Washing Machine", "Metal Chair", "Tyre", "UFO Component", "UFO Junk", "Old Car Engine", "Broken Fan", "Cultist Experiment", "Cultist Prototype", "UFO Scrap", }, Weapons = {
+"Spear", "Revolver", "Rifle", "Poison Spear", "Laser Sword", "Great Sword", "Katana", "Kunai", "Morningstar", "Warhammer", "Shadow Dagger", "Infernal Sword", "Ice Sword", "Wildfire Sword", "Bow", "Crossbow", "Raygun", "Laser Sword", "Laser Cannon", "Carrot Darts", }, Ammo = { "Revolver Ammo", "Rifle Ammo", "Shotgun Ammo", "Fuel Canister", "Oil Barrel" }, Tools = {
+"Old Sack", "Good Sack", "Giant Sack", "Infernal Sack", "Admin Sack", "Old Axe", "Good Axe", "Ice Axe", "Strong Axe", "Chainsaw", "Freezing Axe", "Fishing Rod", "Old Taming Flute", "Good Taiming Flute", "Strong Taiming Flute", "Old Flashlight", "Strong Flashlight", "Trim Kit", "Old Rod", "Good Rod", "Strong Rod", "Teleporter", }, Armor = {
+"Leather Body", "Poison Armor", "Iron Armor", "Frog Boots", "Obsidiron Boots", "Thorn Body", "Riot Shield", "Obsidiron Body", "Vampire Cloak", "Alien Armor", }, Warm = { "Earmuffs", "Beanie", "Arctic Fox Hat", "Polar Bear Hat", "Mammoth Helmet" }, Food = {
+"Carrot", "Morsel", "Morsel?", "Cooked Morsel", "Steak", "Cooked Steak", "Ribs", "Cooked Ribs", "Wolf Meat", "Bear Meat", "Turkey Leg", "Mackerel", "Cooked Mackerel", "Salmon", "Cooked Salmon", "Lava Eel", "Stew", "Pumpkin", "Corn", "Mushroom", "Apple", "Blueberry", "Berry", "Chili", "Hearty Stew", }, Materials = {
+"Bunny Foot", "Gem of the Forest Fragment", "Wolf Pelt", "Alpha Wolf Pelt", "Bear Pelt", "Polar Bear Pelt", "Arctic Fox Pelt", "Scorpion Shell", "Mammoth Tusk", "Shard", "Cultist King Antler", }, Keys = { "Red Key", "Blue Key", "Yellow Key", "Grey Key", "Crystal Skull Key", "Coins Stack" }, Neutral = { "Mammoth", "Mossy Mammoth" }, Passive = { "Bunny", "Horse", "Turkey", "Chick", "Kiwi" }, Traders = { "Pelt Trader", "Furniture Trader", "Fairy", "Tool Trader" }, Children = { "Dino Kid", "Squid Kid", "Kraken Kid", "Koala Kid" }, }
+local v29 = {}
+
+for key4, value9 in pairs(map3) do
+    v29[key4] = value9[1]
+end
+
+local f2
+
+local function findFirstChild4()
+    local character9 = localPlayer.Character
+
+    if not character9 or not character9:FindFirstChild("HumanoidRootPart") then
+        return
+    end
+
+local position = character9.HumanoidRootPart.Position
+local list = {}
+local list2 = {
+workspaceService:FindFirstChild("Items"), workspaceService:FindFirstChild("Map") and workspaceService.Map:FindFirstChild("Items"), }
+local v30 = {}
+
+for key5, value10 in pairs(map3) do
+    for _, value11 in ipairs(value10) do
+        v30[value11] = key5
+    end
+end
+
+for _, value12 in ipairs(list2) do
+    if value12 then
+        for _, value13 in ipairs(value12:GetChildren()) do
+            if value13:IsA("Model") then
+                local lower = string.lower(value13.Name)
+
+                if not string.find(lower, "chest") and not string.find(lower, "bush")
+                and not string.find(lower, "grass") and not string.find(lower, "flower")
+                and not string.find(lower, "rock") and not string.find(lower, "stone")
+                and not string.find(lower, "bee") and not string.find(lower, "tree") then
+                local rootPart = f2(value13)
+
+                if rootPart then
+                    local category = v30[value13.Name] or "Other"
+                    table.insert(list, {
+                    obj = value13, rootPart = rootPart, category = category, name = value13.Name, })
+                end
+        end
+end
+end
+end
+end
+
+if #list == 0 then
+    return
+end
+
+local count = #list
+
+for index2, value14 in ipairs(list) do
+    local v31 = 3 + 77 * (index2 / count)
+    local v32 = index2 * 2.5
+    local v33 = math.cos(v32)
+    local v34 = math.sin(v32)
+    local v35 = position + Vector3.new(v33 * v31, 3, v34 * v31)
+
+    pcall(function()
+        if value14.obj:IsA("Model") and value14.obj.PrimaryPart then
+            value14.obj:SetPrimaryPartCFrame(CFrame.new(v35))
+        else
+            value14.rootPart.CFrame = CFrame.new(v35)
+        end
+end)
+task.wait(0.1)
+end
+end
+
+function f2(object)
+    if object:IsA("Model") then
+        return object.PrimaryPart or object:FindFirstChildWhichIsA("BasePart", true)
+    end
+
+if object:IsA("BasePart") then
+    return object
+end
+
+return nil
+end
+
+local findFirstChild5
+
+local function findFirstChild6(p3)
+    if not p3 or p3 == "" then
+        return
+    end
+
+local character10 = localPlayer.Character
+
+if not character10 or not character10:FindFirstChild("HumanoidRootPart") then
+    return
+end
+
+local v36 = character10.HumanoidRootPart.Position + Vector3.new(0, 3, 0)
+local list3 = findFirstChild5(p3)
+
+if #list3 == 0 then
+    return
+end
+
+for _, value15 in ipairs(list3) do
+    pcall(function()
+        if value15.obj:IsA("Model") and value15.obj.PrimaryPart then
+            value15.obj:SetPrimaryPartCFrame(CFrame.new(v36))
+        else
+            value15.rootPart.CFrame = CFrame.new(v36)
+        end
+end)
+task.wait(0.1)
+end
+end
+
+function findFirstChild5(p4)
+    local list4 = {}
+
+    for _, value16 in ipairs({
+    workspaceService:FindFirstChild("Items"), workspaceService:FindFirstChild("Map") and workspaceService.Map:FindFirstChild("Items"), }) do
+        if value16 then
+            for _, value17 in ipairs(value16:GetChildren()) do
+                if value17:IsA("Model") and value17.Name == p4 then
+                    local rootPart2 = f2(value17)
+
+                    if rootPart2 then
+                        table.insert(list4, { obj = value17, rootPart = rootPart2 })
+                    end
+            end
+    end
+end
+end
+
+return list4
+end
+
+local function getPosition(object2)
+    if object2:IsA("Model") and object2.PrimaryPart then
+        return object2.PrimaryPart.Position
+    end
+
+if object2:IsA("BasePart") then
+    return object2.Position
+end
+
+if object2:IsA("Model") then
+    local findFirstChildWhichIsA = object2:FindFirstChildWhichIsA("BasePart", true)
+
+    if findFirstChildWhichIsA then
+        return findFirstChildWhichIsA.Position
+    end
+end
+
+return nil
+end
+
+local function retain()
+    local itemBag = localPlayer:FindFirstChild("ItemBag")
+
+    if not itemBag then
+        return 0
+    end
+
+local total = 0
+
+for _, value18 in ipairs(itemBag:GetChildren()) do
+    if value18:IsA("Model") or value18:IsA("BasePart") or value18:IsA("Folder") then
+        if #value18:GetChildren() > 0 and value18:IsA("Folder") then
+            total = total + #value18:GetChildren()
+        else
+            total = total + 1
+        end
+end
+end
+
+return total
+end
+
+local function f3(name)
+    if v23[name] then
+        return "Hostile"
+    elseif v24[name] then
+        return "Neutral"
+    elseif v25[name] then
+        return "Passive"
+    elseif v26[name] then
+        return "Traders"
+    elseif v27[name] then
+        return "Children"
+    end
+
+if v28[name] then
+    return "Chest"
+end
+
+for key6, value19 in pairs(map3) do
+    for _, value20 in ipairs(value19) do
+        if value20 == name then
+            return key6
+        end
+end
+end
+
+return nil
+end
+
+local function f4(name2)
+    for key7, value21 in pairs(map) do
+        if value21 and map3[key7] then
+            for _, value22 in ipairs(map3[key7]) do
+                if value22 == name2 then
+                    return true
+                end
+        end
+end
+end
+
+return false
+end
+
+local function getFindFirstChild()
+    local inventory = localPlayer:FindFirstChild("Inventory")
+
+    if not inventory or not localPlayer:FindFirstChild("ItemBag") then
+        return nil, nil, 0, 0
+    end
+
+local key8
+local v37 = 0
+
+for key9, value23 in pairs(map2) do
+    if inventory:FindFirstChild(key9) and value23 > v37 then
+        v37 = value23
+        key8 = key9
+    end
+end
+
+if not key8 then
+    return nil, nil, 0, 0
+end
+
+local v38 = retain()
+return inventory:FindFirstChild(key8), key8, v38, v37
+end
+
+runService.RenderStepped:Connect(function()
+    local character11 = localPlayer.Character
+
+    if not character11 or not character11:FindFirstChild("HumanoidRootPart") then
+        return
+    end
+
+local humanoidRootPart2 = character11.HumanoidRootPart
+local list5 = {}
+local characters = workspaceService:FindFirstChild("Characters")
+
+if characters then
+    table.insert(list5, characters)
+end
+
+local items = workspaceService:FindFirstChild("Items")
+
+if items then
+    table.insert(list5, items)
+end
+
+if workspaceService:FindFirstChild("Map") then
+    local map4 = workspaceService.Map
+
+    if map4:FindFirstChild("Characters") then
+        table.insert(list5, map4.Characters)
+    end
+
+if map4:FindFirstChild("Items") then
+    table.insert(list5, map4.Items)
+end
+end
+
+for _, value24 in ipairs(list5) do
+    if value24 then
+        for _, value25 in ipairs(value24:GetChildren()) do
+            if value25:IsA("Model") then
+                local v39 = f3(value25.Name)
+
+                if not v39 or not v21[v39] then
+                    local globalESPHL = value25:FindFirstChild("GlobalESP_HL")
+
+                    if globalESPHL then
+                        globalESPHL:Destroy()
+                    end
+
+                local globalESPTag = value25:FindFirstChild("GlobalESP_Tag")
+
+                if globalESPTag then
+                    globalESPTag:Destroy()
+                end
+        else
+            local position2 = getPosition(value25)
+
+            if position2 then
+                local magnitude = (humanoidRootPart2.Position - position2).Magnitude
+
+                if magnitude > maxDistance then
+                    local globalESPHL2 = value25:FindFirstChild("GlobalESP_HL")
+
+                    if globalESPHL2 then
+                        globalESPHL2:Destroy()
+                    end
+
+                local globalESPTag2 = value25:FindFirstChild("GlobalESP_Tag")
+
+                if globalESPTag2 then
+                    globalESPTag2:Destroy()
+                end
+        else
+            local globalESPHL3 = value25:FindFirstChild("GlobalESP_HL")
+
+            if not globalESPHL3 then
+                globalESPHL3 = Instance.new("Highlight")
+                globalESPHL3.Name = "GlobalESP_HL"
+                globalESPHL3.Adornee = value25
+                globalESPHL3.Parent = value25
+                globalESPHL3.FillTransparency = 0.5
+                globalESPHL3.OutlineTransparency = 0
+            end
+
+        globalESPHL3.FillColor = v22[v39]
+        globalESPHL3.OutlineColor = v22[v39]
+
+        local globalESPTag3 = value25:FindFirstChild("GlobalESP_Tag")
+
+        if value8 then
+            if not globalESPTag3 then
+                globalESPTag3 = Instance.new("BillboardGui")
+                globalESPTag3.Name = "GlobalESP_Tag"
+                globalESPTag3.Adornee = value25
+                globalESPTag3.Size = UDim2.new(0, 100, 0, 40)
+                globalESPTag3.StudsOffset = Vector3.new(0, 3, 0)
+                globalESPTag3.AlwaysOnTop = true
+                globalESPTag3.Parent = value25
+
+                local label = Instance.new("TextLabel")
+                label.Name = "Label"
+                label.Size = UDim2.new(1, 0, 1, 0)
+                label.BackgroundTransparency = 1
+                label.TextScaled = true
+                label.Font = Enum.Font.SourceSansBold
+                label.TextStrokeTransparency = 0
+                label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+                label.Parent = globalESPTag3
+            end
+
+        local label2 = globalESPTag3:FindFirstChild("Label")
+
+        if label2 then
+            label2.Text = string.format(
+            "%s\n[%dm]", value25.Name, math.floor(magnitude)
+            )
+            label2.TextColor3 = v22[v39]
+        end
+elseif globalESPTag3 then
+    globalESPTag3:Destroy()
+end
+end
+end
+end
+end
+end
+end
+end
+
+if v21.SmallTree or v21.BigTree then
+    local map5 = workspaceService:FindFirstChild("Map")
+
+    local foliage = map5
+    foliage = map5 and workspaceService.Map:FindFirstChild("Foliage")
+
+    if foliage then
+        for _, value26 in ipairs(foliage:GetChildren()) do
+            local v40 = value26.Name == "Small Tree"
+            local v41 = string.find(value26.Name, "TreeBig")
+
+            if v40 and v21.SmallTree or v41 and v21.BigTree then
+                local trunk = value26:FindFirstChild("Trunk")
+
+                if trunk then
+                    local position3 = trunk.Position
+                    local magnitude2 = (humanoidRootPart2.Position - position3).Magnitude
+
+                    if magnitude2 <= maxDistance then
+                        local smallTree = v40 and v22.SmallTree or v22.BigTree
+                        local v42 = v40 and "Small Tree" or "Big Tree"
+                        local globalESPHL4 = trunk:FindFirstChild("GlobalESP_HL")
+
+                        if not globalESPHL4 then
+                            globalESPHL4 = Instance.new("Highlight")
+                            globalESPHL4.Name = "GlobalESP_HL"
+                            globalESPHL4.Adornee = trunk
+                            globalESPHL4.Parent = trunk
+                            globalESPHL4.FillTransparency = 0.5
+                            globalESPHL4.OutlineTransparency = 0
+                        end
+
+                    globalESPHL4.FillColor = smallTree
+                    globalESPHL4.OutlineColor = smallTree
+
+                    local globalESPTag4 = trunk:FindFirstChild("GlobalESP_Tag")
+
+                    if value8 then
+                        if not globalESPTag4 then
+                            globalESPTag4 = Instance.new("BillboardGui")
+                            globalESPTag4.Name = "GlobalESP_Tag"
+                            globalESPTag4.Adornee = trunk
+                            globalESPTag4.Size = UDim2.new(0, 100, 0, 40)
+                            globalESPTag4.StudsOffset = Vector3.new(0, 3, 0)
+                            globalESPTag4.AlwaysOnTop = true
+                            globalESPTag4.Parent = trunk
+
+                            local label3 = Instance.new("TextLabel")
+                            label3.Name = "Label"
+                            label3.Size = UDim2.new(1, 0, 1, 0)
+                            label3.BackgroundTransparency = 1
+                            label3.TextScaled = true
+                            label3.Font = Enum.Font.SourceSansBold
+                            label3.TextStrokeTransparency = 0
+                            label3.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+                            label3.Parent = globalESPTag4
+                        end
+
+                    local label4 = globalESPTag4:FindFirstChild("Label")
+
+                    if label4 then
+                        label4.Text = string.format("%s\n[%dm]", v42, math.floor(magnitude2))
+                        label4.TextColor3 = smallTree
+                    end
+            elseif globalESPTag4 then
+                globalESPTag4:Destroy()
+            end
+    else
+        local globalESPHL5 = trunk:FindFirstChild("GlobalESP_HL")
+
+        if globalESPHL5 then
+            globalESPHL5:Destroy()
+        end
+
+    local globalESPTag5 = trunk:FindFirstChild("GlobalESP_Tag")
+
+    if globalESPTag5 then
+        globalESPTag5:Destroy()
+    end
+end
+end
+end
+end
+end
+end
+end)
+
+local function findFirstChild7()
+    local character12 = localPlayer.Character
+
+    if not character12 then
+        return nil
+    end
+
+local humanoidRootPart3 = character12:FindFirstChild("HumanoidRootPart")
+
+if not humanoidRootPart3 then
+    return nil
+end
+
+local map6 = workspaceService:FindFirstChild("Map")
+
+if map6 then
+    map6 = map6:FindFirstChild("Foliage")
+end
+
+if not map6 then
+    return nil
+end
+
+local v43
+local v44 = 777
+
+for _, value27 in pairs(map6:GetChildren()) do
+    if value27:IsA("Model") and value27.Name == "Small Tree" then
+        local trunk2 = value27:FindFirstChild("trunk") or value27:FindFirstChild("Trunk")
+
+        if trunk2 and trunk2:IsA("BasePart") then
+            local magnitude3 = (humanoidRootPart3.Position - trunk2.Position).Magnitude
+
+            if magnitude3 <= v44 then
+                v44 = magnitude3
+                v43 = { Model = value27, Trunk = trunk2, Distance = magnitude3 }
+            end
+    end
+end
+end
+
+return v43
+end
+
+local function findFirstChild8(model, findFirstChild9)
+    if not remoteEvents or not findFirstChild9 then
+        return
+    end
+
+local trunk3 = model:FindFirstChild("trunk") or model:FindFirstChild("Trunk")
+local cframe = trunk3 and trunk3.CFrame
+or CFrame.new(model.PrimaryPart and model.PrimaryPart.Position or Vector3.new())
+local getDebugId = ""
+
+if not pcall(function() getDebugId = model:GetDebugId() end) or getDebugId == "" then
+getDebugId = "1_11361222407"
+end
+
+pcall(function()
+    remoteEvents:InvokeServer(model, findFirstChild9, getDebugId, cframe, false)
+end)
+end
+
+local function findFirstChild10(p5)
+    if not p5 or not p5.Trunk then
+        return false
+    end
+
+local character13 = localPlayer.Character
+
+if not character13 then
+    return false
+end
+
+local humanoidRootPart4 = character13:FindFirstChild("HumanoidRootPart")
+
+if not humanoidRootPart4 then
+    return false
+end
+
+local trunk4 = p5.Trunk
+local position4 = trunk4.Position
+local size = trunk4.Size
+local unit = (humanoidRootPart4.Position - position4).Unit
+local z2 = size.Z
+
+humanoidRootPart4.CFrame = CFrame.new(position4 - unit * (z2 / 2 + 2), position4)
+return true
+end
+
+local function findFirstChild11()
+    local inventory2 = localPlayer:FindFirstChild("Inventory")
+
+    if not inventory2 then
+        return nil
+    end
+
+local value28
+local v45 = -1
+
+for _, value29 in pairs(inventory2:GetChildren()) do
+    local v46 = v15[value29.Name]
+
+    if v46 and v46 > v45 then
+        v45 = v46
+        value28 = value29
+    end
+end
+
+return value28
+end
+
+task.spawn(function()
+    while true do
+        if value5 then
+            pcall(function()
+                local v47 = findFirstChild7()
+
+                if not v47 then
+                    task.wait(0.5)
+                    return
+                end
+
+            if not findFirstChild10(v47) then
+                task.wait(0.3)
+                return
+            end
+
+        local findFirstChild12
+
+        if selectAxe then
+            local inventory3 = localPlayer:FindFirstChild("Inventory")
+
+            if inventory3 then
+                findFirstChild12 = inventory3:FindFirstChild(selectAxe)
+            end
+    end
+
+if not findFirstChild12 then
+    findFirstChild12 = findFirstChild11()
+end
+
+if not findFirstChild12 then
+    task.wait(0.3)
+    return
+end
+
+findFirstChild8(v47.Model, findFirstChild12)
+end)
+end
+
+task.wait(1 / spamSpeed)
+end
+end)
+
+local function findFirstChild13()
+    local map7 = workspaceService:FindFirstChild("Map")
+
+    if map7 then
+        map7 = map7:FindFirstChild("Foliage")
+    end
+
+if not map7 then
+    return
+end
+
+map7.DescendantRemoving:Connect(function(descendant) end)
+end
+
+local v48 = task.spawn
+
+local function findFirstChild14(p6)
+    if not p6 or not p6.Trunk then
+        return false
+    end
+
+local character14 = localPlayer.Character
+
+if not character14 then
+    return false
+end
+
+local humanoidRootPart5 = character14:FindFirstChild("HumanoidRootPart")
+
+if not humanoidRootPart5 then
+    return false
+end
+
+local trunk5 = p6.Trunk
+local position5 = trunk5.Position
+local size2 = trunk5.Size
+local v49 = position5 - (position5 - humanoidRootPart5.Position).Unit * (size2.Z / 2 + 3)
+local vector = Vector3.new(v49.X, position5.Y, v49.Z)
+
+humanoidRootPart5.CFrame = CFrame.new(vector, Vector3.new(position5.X, vector.Y, position5.Z))
+return true
+end
+
+v48(function()
+    while true do
+        local map8 = workspaceService:FindFirstChild("Map")
+
+        if map8 then
+            map8 = map8:FindFirstChild("Foliage")
+        end
+
+    if map8 then
+        findFirstChild13()
+        break
+    end
+
+task.wait(1)
+end
+end)
+local findFirstChild15
+
+local function f5()
+    local frame = findFirstChild15()
+    local visible2 = frame and frame.Visible
+    local v50, v51
+
+    if visible2 then
+        local absolutePosition = frame.AbsolutePosition
+        local absoluteSize = frame.AbsoluteSize
+
+        v50 = absolutePosition.X + absoluteSize.X / 2
+        v51 = absolutePosition.Y + absoluteSize.Y / 2
+        pcall(function()
+            virtualInputManager:SendMouseButtonEvent(v50, v51, 0, true, game, 0)
+            task.wait(0.05)
+            virtualInputManager:SendMouseButtonEvent(v50, v51, 0, false, game, 0)
+        end)
+    return true
+end
+
+return false
+end
+
+local function findFirstChild16()
+    local instance = findFirstChild15()
+
+    if not instance then
+        return false
+    end
+
+if not instance.Visible then
+    return false
+end
+
+local textLabel3 = instance:FindFirstChild("TextLabel")
+
+if not textLabel3 then
+    return false
+end
+
+local text2 = textLabel3.Text or ""
+return string.find(text2, "Swing") or string.find(text2, "swing")
+end
+
+function findFirstChild15()
+    local playerGui = localPlayer:FindFirstChild("PlayerGui")
+
+    if not playerGui then
+        return nil
+    end
+
+local mobileButtons = playerGui:FindFirstChild("MobileButtons")
+
+if not mobileButtons then
+    return nil
+end
+
+local frame2 = mobileButtons:FindFirstChild("Frame")
+
+if not frame2 then
+    return nil
+end
+
+return frame2:FindFirstChild("Button3")
+end
+
+local function findFirstChild17(trunk6)
+    if not trunk6 or not currentCamera then
+        return false
+    end
+
+local character15 = localPlayer.Character
+
+if not character15 then
+    return false
+end
+
+local head4 = character15:FindFirstChild("Head")
+
+if not head4 then
+    return false
+end
+
+return head4.CFrame.LookVector:Dot((trunk6.Position - head4.Position).Unit) > 0.866
+end
+
+local v52
+
+local function findFirstChild18()
+    local character16 = localPlayer.Character
+
+    if not character16 then
+        return
+    end
+
+local humanoidRootPart6 = character16:FindFirstChild("HumanoidRootPart")
+
+if not humanoidRootPart6 then
+    return
+end
+
+local map9 = workspaceService:FindFirstChild("Map")
+
+if map9 then
+    map9 = map9:FindFirstChild("Foliage")
+end
+
+if not map9 then
+    return
+end
+
+local v53
+local huge = math.huge
+
+for _, value30 in pairs(map9:GetChildren()) do
+    if value30:IsA("Model") and value30.Name == "Small Tree" then
+        local trunk7 = value30:FindFirstChild("Trunk") or value30:FindFirstChild("trunk")
+
+        if trunk7 and trunk7:IsA("BasePart") then
+            local magnitude4 = (humanoidRootPart6.Position - trunk7.Position).Magnitude
+
+            if magnitude4 < huge then
+                huge = magnitude4
+                v53 = { Model = value30, Trunk = trunk7, Distance = magnitude4 }
+            end
+    end
+end
+end
+
+v52 = v53
+end
+
+task.spawn(function()
+    while true do
+        if value6 then
+            pcall(function()
+                findFirstChild18()
+
+                if not v52 or not v52.Model.Parent then
+                    v52 = nil
+                    flag = false
+                    task.wait(0.3)
+                    return
+                end
+
+            local character17 = localPlayer.Character
+
+            local humanoidRootPart7 = character17
+            humanoidRootPart7 = character17 and character17:FindFirstChild("HumanoidRootPart")
+
+            if humanoidRootPart7 and v52.Trunk then
+                if (humanoidRootPart7.Position - v52.Trunk.Position).Magnitude > 10 then
+                    findFirstChild14(v52)
+                    flag = true
+                    task.wait(0.2)
+                    return
+                end
+        end
+
+    if not flag then
+        if findFirstChild14(v52) then
+            flag = true
+        end
+end
+
+local v54 = findFirstChild17(v52.Trunk)
+
+if v54 and findFirstChild16() then
+    local v55 = tick()
+
+    if v55 - v19 >= swingCooldown then
+        if f5() then
+            v19 = v55
+        end
+end
+elseif not v54 then
+    flag = false
+end
+end)
+else
+    v52 = nil
+    flag = false
+end
+
+task.wait(0.1)
+end
+end)
+task.spawn(function()
+    makeTextLabel()
+
+    while true do
+        if value then
+            pcall(function()
+                local character18 = localPlayer.Character
+
+                if not character18 or not character18:FindFirstChild("HumanoidRootPart") then
+                    findFirstChild3("Status: No Character")
+                    return
+                end
+
+            local humanoidRootPart8 = character18.HumanoidRootPart
+            local v56, _, v57, v58 = getFindFirstChild()
+
+            if not v56 then
+                findFirstChild3("Status: No Sack Found!")
+                return
+            end
+
+        if v57 >= v58 then
+            findFirstChild3(string.format("Sack Full: [%d/%d]", v57, v58))
+            return
+        end
+
+    local items2 = workspaceService:FindFirstChild("Items")
+    local map10 = workspaceService:FindFirstChild("Map")
+
+    local items3 = map10
+    items3 = map10 and workspaceService.Map:FindFirstChild("Items")
+
+    local flag2 = false
+
+    for _, value31 in ipairs({ items2, items3 }) do
+        if value31 then
+            for _, value32 in ipairs((value31:GetChildren())) do
+                if value32:IsA("Model") and f4(value32.Name) then
+                    local v59 = f2(value32)
+
+                    if v59 then
+                        local magnitude5 = (humanoidRootPart8.Position - v59.Position).Magnitude
+
+                        if magnitude5 <= v16 then
+                            flag2 = true
+                            findFirstChild3(string.format([[
+                            Looting: %s (%.1fm)
+                            Bag: %d/%d]], value32.Name, magnitude5, v57, v58))
+                            local v60, v61
+                            v61, v60, v57, v58 = getFindFirstChild()
+
+                            if v57 >= v58 then
+                                return
+                            end
+
+                        local remoteEvents2 = replicatedStorage:FindFirstChild("RemoteEvents")
+
+                        if remoteEvents2 then
+                            local requestStartDraggingItem = remoteEvents2:FindFirstChild("RequestStartDraggingItem")
+                            local requestBagStoreItem = remoteEvents2:FindFirstChild("RequestBagStoreItem")
+                            local stopDraggingItem = remoteEvents2:FindFirstChild("StopDraggingItem")
+
+                            if requestStartDraggingItem and requestBagStoreItem and stopDraggingItem then
+                                requestStartDraggingItem:FireServer(value32)
+                                task.wait(0.1)
+                                requestBagStoreItem:InvokeServer(v56, value32)
+                                task.wait(0.05)
+                                stopDraggingItem:FireServer(value32)
+                                task.wait(0.05)
+                                v57 = retain()
+
+                                if v57 >= v58 then
+                                    return
+                                end
+                        end
+                end
+
+            task.wait(0.3)
+        end
+end
+end
+end
+end
+end
+
+if not flag2 then
+    findFirstChild3(string.format("Scanning... [%d/%d]", v57, v58))
+end
+end)
+else
+    findFirstChild3("Status: Disabled")
+end
+
+task.wait(0.3)
+end
+end)
+
+autoFarmTab:CreateSection("Auto Cut Trees")
+autoFarmTab:CreateToggle({
+Name = "Auto Cut (Mobile Button)", CurrentValue = false, Flag = "ToggleAutoCut", Callback = function(value33)
+    value6 = value33
+
+    if not value33 then
+        v52 = nil
+        flag = false
+    end
+end, })
+autoFarmTab:CreateSlider({
+Name = "Swing Cooldown", Range = { 0.1, 1 }, Increment = 0.05, Suffix = "Sec", CurrentValue = 0.4, Flag = "SliderSwingCooldown", Callback = function(value34) swingCooldown = value34 end, })
+autoFarmTab:CreateSection("Auto Loot Settings")
+autoFarmTab:CreateToggle({
+Name = "Enable Auto Loot (Nearby)", CurrentValue = false, Flag = "ToggleAutoLoot", Callback = function(value35) value = value35 end, })
+autoFarmTab:CreateToggle({
+Name = "Show Auto Loot Debug Text", CurrentValue = false, Flag = "ToggleAutoLootDebug", Callback = function(value36)
+    visible = value36
+
+    if not value36 then
+        findFirstChild3("")
+    end
+end, })
+autoFarmTab:CreateSlider({
+Name = "Auto Loot Distance", Range = { 10, 1000 }, Increment = 10, Suffix = "Studs", CurrentValue = 50, Flag = "SliderAutoLootDist", Callback = function(value37) v16 = value37 end, })
+autoFarmTab:CreateSection("Auto Loot Categories")
+
+for key10, _ in pairs(map3) do
+    if key10 ~= "Neutral" and key10 ~= "Passive" and key10 ~= "Traders" and key10 ~= "Children" then
+        local v62 = map[key10]
+        autoFarmTab:CreateToggle({
+        Name = "Loot: " .. key10, CurrentValue = v62 or false, Flag = "LootCat_" .. key10, Callback = function(value38) map[key10] = value38 end, })
+    end
+end
+
+trollTab:CreateSection("Auto Cut Trees")
+trollTab:CreateToggle({
+Name = "Cut All Trees (Teleport & Spam)", CurrentValue = false, Flag = "ToggleCutTrees", Callback = function(value39) value5 = value39 end, })
+trollTab:CreateDropdown({
+Name = "Select Axe", Options = options, CurrentOption = "Old Axe", Flag = "DropdownAxeSelect", Callback = function(value40) selectAxe = value40[1] end, })
+trollTab:CreateSlider({
+Name = "Spam Speed", Range = { 1, 20 }, Increment = 1, Suffix = "Per Sec", CurrentValue = 5, Flag = "SliderCutSpeed", Callback = function(value41) spamSpeed = value41 end, })
+
+playerTab:CreateSection("Player ESP")
+playerTab:CreateToggle({
+Name = "Enable Player ESP", CurrentValue = false, Flag = "TogglePlayerESP", Callback = function(value42)
+    value2 = value42
+
+    if not value42 then
+        for key11, _ in pairs(live) do
+            destroy(key11)
+        end
+else
+    for _, value43 in pairs(players:GetPlayers()) do
+        if value43 ~= localPlayer then
+            makeTextLabel2(value43)
+        end
+end
+end
+end, })
+playerTab:CreateColorPicker({
+Name = "Player ESP Color", Color = color, Flag = "ColorPlayerESP", Callback = function(value44)
+    color = value44
+
+    for _, value45 in pairs(live) do
+        if value45.Highlight then
+            value45.Highlight.FillColor = value44
+            value45.Highlight.OutlineColor = value44
+        end
+
+    if value45.Label then
+        value45.Label.TextColor3 = value44
+    end
+end
+end, })
+playerTab:CreateSection("Movement")
+playerTab:CreateToggle({
+Name = "Enable Walk Speed", CurrentValue = false, Flag = "ToggleWalkSpeed", Callback = function(value46)
+    value3 = value46
+    findFirstChild2()
+end, })
+playerTab:CreateSlider({
+Name = "Walk Speed Value", Range = { 16, 100 }, Increment = 1, Suffix = "Speed", CurrentValue = 16, Flag = "SliderWalkSpeed", Callback = function(value47)
+    walkSpeed = value47
+
+    if value3 then
+        findFirstChild2()
+    end
+end, })
+playerTab:CreateToggle({
+Name = "Enable Jump Power", CurrentValue = false, Flag = "ToggleJumpPower", Callback = function(value48)
+    value4 = value48
+    findFirstChild()
+end, })
+playerTab:CreateSlider({
+Name = "Jump Power Value", Range = { 50, 300 }, Increment = 5, Suffix = "Jump", CurrentValue = 50, Flag = "SliderJumpPower", Callback = function(value49)
+    jumpPower = value49
+
+    if value4 then
+        findFirstChild()
+    end
+end, })
+playerTab:CreateSection("Fly Settings (Mobile)")
+playerTab:CreateToggle({
+Name = "Enable Fly", CurrentValue = false, Flag = "ToggleFly", Callback = function(value50) makeBodyGyro(value50) end, })
+playerTab:CreateSlider({
+Name = "Fly Speed", Range = { 10, 150 }, Increment = 5, Suffix = "Studs/s", CurrentValue = 50, Flag = "SliderFlySpeed", Callback = function(value51) flySpeed = value51 end, })
+
+local function f6(p7, key12)
+    bringTab:CreateSection(p7)
+    bringTab:CreateDropdown({
+    Name = "Select " .. p7, Options = map3[key12], CurrentOption = map3[key12][1], Flag = "Dropdown_" .. key12, Callback = function(value52) v29[key12] = value52[1] end, })
+    bringTab:CreateButton({
+    Name = "Bring " .. p7, Callback = function() findFirstChild6(v29[key12] or map3[key12][1]) end, })
+end
+
+f6("Fuel (Coal, Oil, Gasoline)", "Fuel")
+f6("Scrap & Parts", "Scrap")
+f6("Weapons", "Weapons")
+f6("Ammo & Bullets", "Ammo")
+f6("Tools & Sacks", "Tools")
+f6("Armor", "Armor")
+f6("Warm Clothing", "Warm")
+f6("Food & Plants", "Food")
+f6("Materials & Loot", "Materials")
+f6("Keys & Currency", "Keys")
+f6("Neutral Entities", "Neutral")
+f6("Passive Entities", "Passive")
+f6("NPC Traders", "Traders")
+f6("Missing Children", "Children")
+
+bringTab:CreateSection("Global Bring")
+bringTab:CreateButton({
+Name = "Bring All Items (With Priority)", Callback = function() findFirstChild4() end, })
+
+hostileTab:CreateSection("Hostile Entities")
+hostileTab:CreateToggle({
+Name = "ESP Hostile", CurrentValue = false, Flag = "ToggleHostile", Callback = function(value53) v21.Hostile = value53 end, })
+hostileTab:CreateColorPicker({
+Name = "Hostile Color", Color = v22.Hostile, Flag = "ColorHostile", Callback = function(value54) v22.Hostile = value54 end, })
+
+neutralPassiveTab:CreateSection("Neutral & Passive Entities")
+neutralPassiveTab:CreateToggle({
+Name = "ESP Neutral", CurrentValue = false, Flag = "ToggleNeutral", Callback = function(value55) v21.Neutral = value55 end, })
+neutralPassiveTab:CreateToggle({
+Name = "ESP Passive", CurrentValue = false, Flag = "TogglePassive", Callback = function(value56) v21.Passive = value56 end, })
+neutralPassiveTab:CreateToggle({
+Name = "ESP NPC Traders & Children", CurrentValue = false, Flag = "ToggleTraders", Callback = function(value57)
+    v21.Traders = value57
+    v21.Children = value57
+end, })
+neutralPassiveTab:CreateColorPicker({
+Name = "Neutral Color", Color = v22.Neutral, Flag = "ColorNeutral", Callback = function(value58) v22.Neutral = value58 end, })
+neutralPassiveTab:CreateColorPicker({
+Name = "Passive Color", Color = v22.Passive, Flag = "ColorPassive", Callback = function(value59) v22.Passive = value59 end, })
+
+itemsFoodTab:CreateSection("Equipment & Loot")
+itemsFoodTab:CreateToggle({
+Name = "ESP Tools & Sacks", CurrentValue = false, Flag = "ToggleTools", Callback = function(value60) v21.Tools = value60 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Weapons & Ranged", CurrentValue = false, Flag = "ToggleWeapons", Callback = function(value61) v21.Weapons = value61 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Armor", CurrentValue = false, Flag = "ToggleArmor", Callback = function(value62) v21.Armor = value62 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Warm Clothing", CurrentValue = false, Flag = "ToggleWarm", Callback = function(value63) v21.Warm = value63 end, })
+itemsFoodTab:CreateSection("Resources")
+itemsFoodTab:CreateToggle({
+Name = "ESP Fuel (Coal, Oil, Gasoline)", CurrentValue = false, Flag = "ToggleFuel", Callback = function(value64) v21.Fuel = value64 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Scrap & Parts", CurrentValue = false, Flag = "ToggleScrap", Callback = function(value65) v21.Scrap = value65 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Ammo & Bullets", CurrentValue = false, Flag = "ToggleAmmo", Callback = function(value66) v21.Ammo = value66 end, })
+itemsFoodTab:CreateSection("Food & Materials")
+itemsFoodTab:CreateToggle({
+Name = "ESP Food & Plants", CurrentValue = false, Flag = "ToggleFood", Callback = function(value67) v21.Food = value67 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Materials & Loot", CurrentValue = false, Flag = "ToggleMaterials", Callback = function(value68) v21.Materials = value68 end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Keys & Currency", CurrentValue = false, Flag = "ToggleKeys", Callback = function(value69) v21.Keys = value69 end, })
+itemsFoodTab:CreateSection("Trees")
+itemsFoodTab:CreateToggle({
+Name = "ESP Small Trees", CurrentValue = false, Flag = "ToggleSmallTree", Callback = function(value70)
+    v21.SmallTree = value70
+
+    if not value70 then
+        local foliage2 = workspaceService:FindFirstChild("Map")
+        and workspaceService.Map:FindFirstChild("Foliage")
+
+        if foliage2 then
+            for _, value71 in ipairs(foliage2:GetChildren()) do
+                if value71.Name == "Small Tree" then
+                    local trunk8 = value71:FindFirstChild("Trunk")
+
+                    if trunk8 then
+                        local globalESPHL6 = trunk8:FindFirstChild("GlobalESP_HL")
+
+                        if globalESPHL6 then
+                            globalESPHL6:Destroy()
+                        end
+
+                    local globalESPTag6 = trunk8:FindFirstChild("GlobalESP_Tag")
+
+                    if globalESPTag6 then
+                        globalESPTag6:Destroy()
+                    end
+            end
+    end
+end
+end
+end
+end, })
+itemsFoodTab:CreateToggle({
+Name = "ESP Big Trees", CurrentValue = false, Flag = "ToggleBigTree", Callback = function(value72)
+    v21.BigTree = value72
+
+    if not value72 then
+        local foliage3 = workspaceService:FindFirstChild("Map")
+        and workspaceService.Map:FindFirstChild("Foliage")
+
+        if foliage3 then
+            for _, value73 in ipairs(foliage3:GetChildren()) do
+                if string.find(value73.Name, "TreeBig") then
+                    local trunk9 = value73:FindFirstChild("Trunk")
+
+                    if trunk9 then
+                        local globalESPHL7 = trunk9:FindFirstChild("GlobalESP_HL")
+
+                        if globalESPHL7 then
+                            globalESPHL7:Destroy()
+                        end
+
+                    local globalESPTag7 = trunk9:FindFirstChild("GlobalESP_Tag")
+
+                    if globalESPTag7 then
+                        globalESPTag7:Destroy()
+                    end
+            end
+    end
+end
+end
+end
+end, })
+itemsFoodTab:CreateSection("Chests")
+itemsFoodTab:CreateToggle({
+Name = "ESP Chests", CurrentValue = false, Flag = "ToggleChest", Callback = function(value74)
+    v21.Chest = value74
+
+    if not value74 then
+        for _, value75 in ipairs({
+        workspaceService:FindFirstChild("Items"), workspaceService:FindFirstChild("Map") and workspaceService.Map:FindFirstChild("Items"), }) do
+            if value75 then
+                for _, value76 in ipairs(value75:GetChildren()) do
+                    if value76:IsA("Model") and v28[value76.Name] then
+                        local globalESPHL8 = value76:FindFirstChild("GlobalESP_HL")
+
+                        if globalESPHL8 then
+                            globalESPHL8:Destroy()
+                        end
+
+                    local globalESPTag8 = value76:FindFirstChild("GlobalESP_Tag")
+
+                    if globalESPTag8 then
+                        globalESPTag8:Destroy()
+                    end
+            end
+    end
+end
+end
+end
+end, })
+itemsFoodTab:CreateColorPicker({
+Name = "Chests Color", Color = v22.Chest, Flag = "ColorChest", Callback = function(value77) v22.Chest = value77 end, })
+
+espSettingsTab:CreateSection("General Settings")
+espSettingsTab:CreateSlider({
+Name = "Max Distance", Range = { 50, 2000 }, Increment = 50, Suffix = "Studs", CurrentValue = 500, Flag = "SliderMaxDistance", Callback = function(value78) maxDistance = value78 end, })
+espSettingsTab:CreateToggle({
+Name = "Show Item/Entity Name & Distance", CurrentValue = true, Flag = "ToggleShowText", Callback = function(value79) value8 = value79 end, })
